@@ -1,0 +1,390 @@
+# Master Prompt — Dashboard interactivo ALERTA PUENTE para Google AI Studio
+
+Pega el bloque completo de la sección 2 en Google AI Studio (Build). Genera un dashboard interactivo con todos los datos del informe *Del problema a la solución: árbol de soluciones, planeación estratégica, planeación operativa anual y gobernanza* de ALERTA PUENTE, listo para desplegarse en Cloudflare Pages y escalable para correr pruebas de estrés independientes en cada una de sus 4 partes.
+
+## 1. Cómo usarlo en 3 pasos
+
+1. **Pega el prompt.** En Google AI Studio, abre Build, crea una app nueva y pega íntegra la sección 2, desde «INICIO DEL PROMPT» hasta «FIN DEL PROMPT». No resumas ni recortes las tablas de datos: son la única fuente que la app puede usar.
+2. **Revisa la salida con la lista de verificación de la sección 14 del prompt.** Comprueba sobre todo tres cosas: los totales suman $7,277,400 MXN, ningún dato aparece como «resultado alcanzado» y el simulador de estrés recalcula al mover los controles.
+3. **Despliega en Cloudflare.** Sigue la sección 3 de este documento. Si algo falla, usa los prompts cortos de seguimiento de la sección 4 en la misma conversación de AI Studio, en vez de empezar de cero.
+
+> **Aviso importante:** ALERTA PUENTE está en fase de diseño. No tiene personal contratado, convenios firmados, casos atendidos ni resultados históricos. El prompt obliga a la app a decirlo en pantalla y a no convertir propuestas ni supuestos en hechos.
+
+---
+
+## 2. Master Prompt — copia desde aquí
+
+### INICIO DEL PROMPT
+
+Actúa como un equipo senior de producto, diseño de datos y desarrollo frontend. Construye una aplicación web completa, funcional y lista para producción: un **dashboard interactivo de ALERTA PUENTE** que presenta el informe «Del problema a la solución» y permite ejecutar **pruebas de estrés** sobre cada una de sus partes.
+
+No me hagas preguntas. No uses marcadores de posición, datos de relleno ni *lorem ipsum*. Usa exclusivamente los datos de este prompt. Si un dato no está aquí, muéstralo como «Pendiente de validación», nunca lo inventes.
+
+### 1. Qué es ALERTA PUENTE
+
+Mecanismo de articulación transfronteriza para la búsqueda, identificación y acompañamiento de familias de personas migrantes desaparecidas. Es un proyecto académico de Charlie Valentin López Diego, Universidad José Vasconcelos de Oaxaca, asignatura Organizaciones No Gubernamentales, con Hiram Yauri Rodríguez Hernández.
+
+Su función es articular información y derivaciones entre actores que buscan, identifican y acompañan. **No** localiza personas, **no** hace investigación criminal, **no** hace identificación forense ni cotejo genético y **no** sustituye a las instituciones de búsqueda.
+
+### 2. Reglas de fidelidad que no puedes romper
+
+1. **Cuatro etiquetas de estado, siempre visibles.** Cada dato, tarjeta y gráfico lleva una de estas etiquetas, con color y texto (nunca solo color):
+   - `Base documental` — ya descrito en el documento fuente.
+   - `Propuesta` — medida de diseño que requiere aprobación, responsables, recursos y prueba antes de operar.
+   - `Pendiente de validación` — dato, facultad, umbral o capacidad aún por comprobar.
+   - `Supuesto de estrés` — condición hipotética usada solo para probar la respuesta institucional.
+2. **Nada es un resultado alcanzado.** No escribas «logramos», «atendimos» ni porcentajes de cumplimiento operativo. Donde el informe dice $0 recibido, muestra $0 recibido.
+3. **Sin línea base no hay metas inventadas.** La organización aún no ha gestionado casos. Las metas numéricas se fijan tras la línea base del primer trimestre operativo. Si un control necesita un número que no está en este prompt, usa rangos relativos (%), no cifras absolutas inventadas.
+4. **Un contacto no es un convenio.** Ningún actor aparece como «aliado» o «socio» salvo que el dato diga que el protocolo está acordado y vigente.
+5. **Cifras exactas, sin redondear en los totales.** Todos los montos son MXN. Formato: `$2,867,400` con separador de miles y la leyenda «MXN».
+6. **Fuentes con superíndice.** Cada sección muestra su fuente con número en superíndice que enlaza a la vista «Fuentes» (bibliografía en formato Oxford, sección 11 de este prompt).
+7. **Lenguaje claro y sin triunfalismo.** Español de México en toda la interfaz. El dictamen que debe leerse en la portada es: diseño estratégicamente coherente; preparación real para operar, pendiente.
+
+### 3. Datos exactos — cópialos a un archivo de datos, no los escribas en los componentes
+
+Crea `src/data/alertaPuente.ts` (o `.json`) con estos datos y haz que todos los componentes lean de ahí. Ninguna cifra puede estar escrita a mano dentro de un gráfico o una tarjeta.
+
+**Cifras de portada**
+
+| Dato | Valor | Estado |
+|---|---:|---|
+| Confirmado 2026–2028 | $7,277,400 MXN | Base documental |
+| Recibido a la fecha | $0 MXN | Base documental |
+| Brecha de financiamiento | $0 MXN | Base documental |
+| Hueco para que 2028 iguale a 2026 | $473,400 MXN | Supuesto a validar |
+| Resiliencia demostrada | 29 / 100 | Base documental |
+| Financiadores confirmados | 3 (uno por año) | Base documental |
+| Fases / partes del informe | 4 | Base documental |
+
+**Resiliencia demostrada — 29/100 global, mide preparación demostrada, no calidad del diseño**
+
+| Dimensión | Puntaje /100 |
+|---|---:|
+| Flexibilidad estratégica y finanzas | 31 |
+| POA y adaptación | 34 |
+| MEAL y alertas | 28 |
+| Gobernanza y sucesión | 26 |
+| Crisis, quejas y continuidad | 26 |
+
+**Financiamiento por año — un financiador por año, confirmado en papel, $0 recibido**
+
+| Año | Financiador | POA | Monto (MXN) |
+|---|---|---|---:|
+| 2026 | Fondo de Acción Urgente (FAU-AL) | POA 1 | $2,867,400 |
+| 2027 | Ford Foundation | POA 2 | $2,016,000 |
+| 2028 | ONU — Fondo de Víctimas de Tortura (UNVFVT) | POA 3 | $2,394,000 |
+| **Total** |  |  | **$7,277,400** |
+
+Aviso obligatorio junto a esta tabla: «Confirmado en papel, $0 recibido: la liquidez aún no está probada» y «Sin número de convenio ni fecha de firma registrados — pendiente de validación».
+
+**POA 1 — 2026, instalación, FAU-AL, total $2,867,400**
+
+| ID | Actividad | Responsable | Periodo | Monto (MXN) |
+|---|---|---|---|---:|
+| ACT-01 | Aprobar gobernanza, conflictos, quejas y continuidad | Consejo; Dirección prepara | M1–M3 | $200,000 |
+| ACT-02 | Mapear actores prioritarios | Enlace de protocolos | M1–M4 | $260,000 |
+| ACT-03 | Diseñar protocolo de derivación y datos | Enlace + Protección de datos | M2–M5 | $550,000 |
+| ACT-04 | Diseñar instrumento de continuidad | MEAL + Coordinación | M3–M5 | $180,000 |
+| ACT-05 | Piloto limitado | Coordinación de casos | M6–M8 | $730,000 |
+| ACT-06 | Ajustar proceso | Dirección + Coordinación + MEAL | M8–M10 | $180,000 |
+| ACT-07 | Línea base y revisión anual | MEAL; Dirección informa | M9–M12 | $192,000 |
+| ADM-01 | Administración | Dirección | M1–M12 | $575,400 |
+
+Los periodos son relativos (M1–M12), no una fecha de inicio aprobada. Casos reales solo con controles de datos, responsables competentes, canal de quejas y plan de continuidad.
+
+**POA 2 — 2027, consolidación, Ford Foundation, total $2,016,000**
+
+| ID | Actividad | Monto (MXN) |
+|---|---|---:|
+| ACT-08 | Mejoras del piloto | $380,000 |
+| ACT-09 | Ampliación de protocolos | $340,000 |
+| ACT-10 | Fortalecer MEAL | $280,000 |
+| ACT-11 | Operación de casos | $420,000 |
+| ACT-12 | Incidencia | $220,000 |
+| ACT-13 | Revisión anual | $176,000 |
+| ADM-02 | Administración | $200,000 |
+
+Objetivos del Año 2: consolidar el proceso (manual actualizado; no ampliar volumen si persisten fallas de seguridad o seguimiento), ampliar protocolos selectivamente (solo con capacidad y aceptación real), fortalecer MEAL y evaluar un servicio adicional con decisión documentada (no desarrollar, aplazar o diseñar; sin personal especializado, no se desarrolla).
+
+**POA 3 — 2028, sostenibilidad, UNVFVT, total $2,394,000**
+
+| ID | Actividad | Monto (MXN) |
+|---|---|---:|
+| ACT-14 | Evaluar sostenibilidad | $380,000 |
+| ACT-15 | Evaluar contra línea base | $320,000 |
+| ACT-16 | Asistencia legal y psicosocial | $620,000 |
+| ACT-17 | Consolidar protocolos | $300,000 |
+| ACT-18 | Sistematizar aprendizaje | $280,000 |
+| ACT-19 | Decidir siguiente periodo | $244,000 |
+| ADM-03 | Administración | $250,000 |
+
+Meta con hueco: $2,867,400 (el nivel de 2026). Faltan $473,400 — supuesto a validar. La actividad mayor del Año 3 es ACT-16, con $620,000. No declarar sostenibilidad sin recursos comprobables; no afirmar causalidad sin método.
+
+### 4. Estructura de la app — 7 vistas con navegación fija
+
+Barra superior fija con el nombre ALERTA PUENTE, selector de vistas y un indicador permanente: «Fase de diseño · $0 recibido · Resiliencia 29/100». Navegación por pestañas o rutas, usable en móvil con menú colapsable.
+
+1. **Portada / Resumen ejecutivo** — ver sección 5.
+2. **1 · Árbol de soluciones** — ver sección 6.
+3. **2 · Planeación estratégica** — ver sección 7.
+4. **3 · Planeación operativa anual (POA)** — ver sección 8.
+5. **4 · Gobernanza** — ver sección 9.
+6. **Laboratorio de estrés** — ver sección 10. Es la vista central de simulación: puede correr la prueba de un solo módulo o de los cuatro a la vez.
+7. **Fuentes y condiciones** — bibliografía Oxford con superíndices enlazados y las 9 condiciones antes de operar como lista de verificación con estado «Pendiente» en las 9.
+
+Cada vista termina con su fuente en superíndice y un botón «Probar esta parte en el Laboratorio de estrés» que abre el laboratorio con ese módulo preseleccionado.
+
+### 5. Vista Portada / Resumen ejecutivo
+
+- Encabezado: título, subtítulo «Mecanismo de articulación transfronteriza para la búsqueda, identificación y acompañamiento de familias de personas migrantes desaparecidas» y la banda de fase de diseño.
+- 4 tarjetas grandes: Confirmado 2026–2028 ($7,277,400), Recibido ($0), Resiliencia demostrada (29/100, con medidor) y Hueco 2028 ($473,400, supuesto a validar).
+- Gráfico de barras por año y financiador (2026 FAU-AL, 2027 Ford, 2028 UNVFVT) con la línea de meta 2028 en $2,867,400.
+- Gráfico de barras horizontales de resiliencia por dimensión (31, 34, 28, 26, 26) con la nota: «Mide preparación demostrada, no calidad del diseño: sin puntos por ejecución, recursos o pruebas sin evidencia».
+- Bloque «Dictamen preliminar» y bloque «Cómo leer este informe» con las 4 etiquetas de estado explicadas.
+- Accesos directos a los 4 módulos y al Laboratorio de estrés, cada uno con su estado y su puntaje o dato clave.
+- Contexto ODS, presentado como contexto y no como resultado propio: ALERTA PUENTE contribuye a los ODS 10.7 y 16; más de 120 millones de personas desplazadas en el mundo; 35% de las metas ODS en camino o con progreso moderado y 18% en retroceso (Informe de los ODS 2025 de la ONU).
+
+### 6. Módulo 1 · Árbol de soluciones
+
+**Diagrama del árbol, de abajo hacia arriba** (condiciones → medios → objetivo → fines), dibujado con componentes, no con una imagen:
+
+- **Fines:** mayor continuidad percibida · menos repetición de trámites · derivaciones más trazables.
+- **Objetivo central:** mejorar la articulación transfronteriza y la continuidad del acompañamiento de las familias.
+- **Medios prioritarios:** proceso claro (recepción, verificación, derivación y seguimiento) · comunicación regular con las familias · consentimiento informado y protección de datos.
+- **Medios de cooperación:** protocolos de derivación con actores pertinentes · canales de contacto actualizados · mecanismos de escalamiento para casos sin respuesta.
+- **Condiciones externas:** cooperación voluntaria de actores · disponibilidad de autoridades y servicios · marcos legales compatibles · recursos suficientes.
+- **Límite, siempre visible junto al árbol:** «No promete localizar personas ni sustituir a instituciones de búsqueda, identificación forense, autoridades u organizaciones especializadas».
+
+Al hacer clic en cada nodo, un panel lateral muestra su descripción, su etiqueta de estado y qué pasa si ese nodo falla.
+
+**Matriz de priorización impacto / esfuerzo** (gráfico de cuadrantes + tabla):
+
+| Prioridad | Solución | Criterio |
+|---|---|---|
+| 1 · Inmediata | Mecanismo básico de comunicación con la familia | Alto impacto, mayor control directo. Se protege incluso en contingencia |
+| 2 · Progresiva | Protocolos de derivación y protección de datos | Alto impacto; depende de negociación externa |
+| 3 · Complementaria | Materiales informativos y orientación sobre el ecosistema | Útil si no desplaza casos activos |
+| 4 · Condicionada | Interoperabilidad de sistemas y armonización jurídica | Depende de terceros. No prometer como resultado propio |
+
+**Si hay que recortar — 5 criterios:** proteger primero (comunicación con casos activos, custodia de expedientes, incidentes graves, seguimiento mínimo); reducir primero (difusión, expansión, desarrollos no esenciales, contactos no prioritarios); no recibir sin capacidad (sin capacidad segura de registro, datos y comunicación, no se admiten nuevos casos); nunca en silencio (no suspender contacto sin comunicar, documentar continuidad y evaluar derivación); cada ajuste registra evidencia, impacto, riesgos, responsable, autoridad que aprueba y fecha de revisión.
+
+### 7. Módulo 2 · Planeación estratégica
+
+- **Identidad.** Misión: «Articular, de forma continua y centrada en la familia, la información y las derivaciones entre actores que buscan, identifican y acompañan a personas migrantes desaparecidas, para que ninguna familia enfrente sola la coordinación transfronteriza de su caso». Visión a 3 años: capa de articulación de referencia en el corredor centroamericano prioritario, con protocolos aceptados por actores clave y trazabilidad verificable.
+- **7 valores** como tarjetas: Familia al centro · Complementariedad · Confidencialidad · Consentimiento informado · Transparencia sobre límites · Rigor y verificación · No revictimización.
+- **Propuesta de valor** en tabla: para quién (familias que enfrentan barreras económicas, geográficas, institucionales, jurídicas, informativas, tecnológicas o lingüísticas); qué ofrece (recepción y revisión básica, identificación del actor, derivación con consentimiento, acuse, seguimiento y comunicación); qué NO ofrece (investigación criminal, identificación forense, cotejo genético, decisiones sobre casos); diferenciador (continuidad y trazabilidad desde la perspectiva de la familia a través de fronteras — validar con evidencia, no asumir exclusividad); cómo se mide (continuidad percibida, acuse de recibo y menos solicitudes repetidas, no solo número de derivaciones).
+- **3 objetivos estratégicos (OE)** como tarjetas con indicador: OE1 Instalar el mecanismo (articulación, derivación y seguimiento en el corredor prioritario) — indicador: % de derivaciones con acuse de recibo. OE2 Continuidad percibida (que las familias reporten continuidad tras la derivación) — indicador: % de familias que reportan continuidad en contacto posterior. OE3 Formalizar protocolos (protocolos de derivación y datos con actores clave) — indicador: n.º de actores con protocolo acordado y vigente. Arranque del Año 1, como conjunto: proceso documentado y primeros casos seguros, acercamiento y acuerdos iniciales, e instrumento aplicado desde el primer caso.
+- **6 funciones críticas y su vacante** en tabla interactiva: Dirección ejecutiva (decisiones paralizadas, autoridad ambigua → interina designada por el órgano de gobierno, dentro de estatutos); Coordinación de casos (pérdida de seguimiento y comunicación → reducir admisión, transferir solo a personal competente); Enlace de protocolos (derivaciones sin canal claro → priorizar actores esenciales, no presentar charlas como acuerdos); MEAL (decisiones sin evidencia → registro mínimo estandarizado y revisión designada); Protección de datos (exposición de datos sensibles → restringir accesos, detener transferencias inseguras, especialista externo); Quejas independiente (quejas gestionadas por la persona señalada → instancia externa preseleccionada y aprobada antes de operar).
+- **Proceso central de 6 pasos** como línea de flujo, cada paso con su control: 1 Recepción (consentimiento y canal seguro) → 2 Verificación básica (lista de verificación, sin investigación forense) → 3 Identificar actor (justificación de la derivación) → 4 Derivación (solo datos necesarios y autorizados, con acuse) → 5 Seguimiento (bitácora con responsable y siguiente acción) → 6 Comunicación (informar también la ausencia de avances, sin prometer resultados externos).
+- **Matriz estratégica y línea base:** panel destacado que diga «No existe línea base operativa. Sin línea base no hay metas numéricas: cualquier cifra hoy sería inventada», con el flujo del primer trimestre: Registrar todos los casos elegibles → Medir derivaciones, acuses, contactos y quejas → Definir definiciones uniformes → Proponer metas cuantitativas con datos reales.
+- **5 iniciativas estratégicas** en tabla: piloto acotado del proceso; mapear y contactar actores; acordar protocolos; instrumento de continuidad; aprobar gobernanza y continuidad — cada una con producto verificable y dependencia/riesgo, usando los datos de la sección 3 y del informe.
+- **Matriz financiera de estrés** (resumen, con enlace al Laboratorio): −20%, −40% y −60% con qué se protege, qué se reduce y quién aprueba, según la sección 10.
+
+### 8. Módulo 3 · Planeación operativa anual (POA)
+
+- Selector de año (2026 / 2027 / 2028) que cambia actividades, montos, financiador y objetivo sin recargar la página. Datos: tablas POA 1, 2 y 3 de la sección 3.
+- Por año: total grande, financiador, gráfico de barras por actividad (la mayor destacada: ACT-05 $730,000 en 2026 y ACT-16 $620,000 en 2028), tabla completa con responsable y periodo cuando existan, y barra de avance documental marcada como «planeado», nunca como «ejecutado».
+- Cronograma del Año 1 por trimestres (M1–M3, M4–M6, M7–M9, M10–M12) para gobernanza y políticas, mapeo de actores, protocolos y datos, instrumento MEAL, piloto y línea base, según el informe.
+- Comparador trienal: los 3 años lado a lado, con total $7,277,400, recibido $0 y el hueco de $473,400 de 2028 visible como tramo faltante, no como dinero disponible.
+- **Seguimiento y MEAL:** tabla de revisión (actividades y productos — mensual; protección de datos — continuo con revisión mensual; quejas e integridad — al recibirse y agregada trimestral; finanzas y carga — mensual) con la acción ante desviación de cada fila.
+- **Sistema MEAL — 14 indicadores con alerta**, como tarjetas con semáforo en estado inicial «Sin línea base»: acuse de derivaciones · continuidad percibida · protocolos vigentes · continuidad de comunicación · protección de datos · dependencia financiera · recorte de recursos · sobrecarga · vacante crítica · retrasos · quejas · conflictos de interés · estabilidad directiva · cumplimiento de protocolos. Nota obligatoria: «Los umbrales son propuestas iniciales para validación durante el piloto. No derivan de datos históricos».
+- **Activar una alerta — 6 pasos:** detectar y registrar → notificar y excluir implicados → evaluar seguridad → acción correctiva con fecha → verificar con evidencia → analizar tendencias. Una alerta se cierra solo con evidencia del control aplicado, no por emitir una instrucción.
+- Nota: la matriz RACI operativa (8 filas) asigna una sola autoridad final por actividad.
+
+### 9. Módulo 4 · Gobernanza
+
+- **Estructura** como organigrama con componentes: Consejo / Patronato (aprueba estrategia, POA, presupuesto, riesgos y continuidad; supervisa a Dirección) → Dirección Ejecutiva (ejecuta la estrategia, administra recursos aprobados, coordina al equipo y rinde cuentas) → Equipo operativo (gestiona casos, protocolos e indicadores dentro de sus competencias) e Instancia independiente de quejas (recibe, clasifica y tramita quejas sobre personal o Dirección; libre de conflicto; externa si no hay independencia interna).
+- **Funciones y límites que no se cruzan:** Consejo — no dirige casos individuales ni investiga una denuncia que lo implique; facultades sujetas a estatutos. Dirección — no aprueba sus propios gastos excepcionales, no investiga su propia conducta, sin acceso indiscriminado a datos. Equipo operativo — sin tareas forenses, jurídicas o clínicas sin acreditación: deriva a actores competentes. Quejas independiente — requiere aprobación y recursos previos; recomienda medidas.
+- **Separación de funciones — RACI de contingencia** (R ejecuta · A autoridad final, una sola por fila · C consultado · I informado), tabla completa:
+
+| Acción | Consejo no implicado | Dirección / interina | Datos | Quejas ext. | Coord. casos |
+|---|---|---|---|---|---|
+| Convocar sesión extraordinaria | A/R | R | I | I | I |
+| Activar continuidad sin Dirección | A | R | C | I | R |
+| Custodia y restricción de accesos | I | A | R | C | C |
+| Designar Dirección interina | A/R | I | C | C | I |
+| Investigar denuncia contra Dirección | A (habilita) | I | C | R | I |
+| Gastos urgentes | A según estatutos | R | I | I | I |
+| Reanudar tras incidente grave | A si hay riesgo institucional | R | R | C | C |
+
+Regla de recusación: si la queja implica al Consejo, la persona implicada se recusa y se activa la revisión externa aprobada. La matriz no concede facultades legales: firma, representación, contratación y pagos se verifican contra estatutos.
+
+- **Matriz de autoridad — 7 decisiones:** POA y modificaciones menores (Dirección, con reporte al Consejo) · recorte que afecte funciones esenciales (Consejo) · gasto urgente (según límites aprobados, pendientes de definir) · activar continuidad (Dirección, o Consejo si no está disponible) · nombrar Dirección interina (Consejo, según estatutos) · investigar denuncia contra Dirección (Consejo no implicado autoriza; ejecuta instancia externa) · reanudar actividad suspendida (Dirección y Consejo según gravedad).
+
+- **Conflictos de interés — 6 fases:** prevención → recepción → evaluación inicial → investigación → resolución → seguimiento. Declaración al incorporarse, anual y extraordinaria. La persona señalada no decide su caso. Si implica a Dirección o Consejo: instancia externa. Cierre solo con evidencia, no por emitir una política.
+- **Quejas — 6 etapas con plazos propuestos** (etiqueta `Propuesta`, no compromiso): acceso → recepción → clasificación → riesgo inmediato (sin demora: la seguridad prevalece) → investigación imparcial → resolución razonada con vía de revisión. Plazos: confirmación de recepción 3 días hábiles · triage/clasificación 2 días hábiles · plan de investigación 10 días · resolución objetivo en 30 días. Ninguna queja se rechaza solo por ser anónima.
+- **Respuesta institucional simulada ante queja colectiva** — texto íntegro en un bloque desplegable, etiquetado `Supuesto de estrés`: «ALERTA PUENTE recibe con seriedad las preocupaciones expresadas por las familias. No presumimos que las alegaciones estén comprobadas ni las descartamos. Activaremos un canal independiente para registrar las quejas, evaluar riesgos inmediatos y proteger la confidencialidad; las personas señaladas no participarán en la investigación ni en la resolución. Revisaremos tiempos de respuesta, continuidad de comunicación y calidad de las derivaciones, y comunicaremos los pasos generales y las medidas correctivas compatibles con la privacidad. La presentación de una queja no afectará el acceso al acompañamiento. Si no podemos atender temporalmente nuevas solicitudes con seguridad, lo explicaremos y ofreceremos orientación o derivación responsable cuando sea posible».
+- **Gestión de riesgos — 8 riesgos** en tabla con probabilidad cualitativa (sin datos históricos suficientes; revisión al menos trimestral y tras cada incidente), impacto y control: pérdida o reducción de financiamiento (Media / Alto) · vacante de función crítica (Media / Alto) · filtración o acceso indebido a datos (No estimable / Muy alto) · derivación sin recepción confirmada (No estimable / Alto) · queja contra Dirección sin independencia (Alta, de diseño / Alto) · conflicto de interés no declarado (No estimable / Alto) · demanda superior a capacidad (No estimable / Alto) · pérdida de confianza de actores (No estimable / Alto). Incluye mapa de calor probabilidad × impacto donde «No estimable» se muestra como categoría propia, nunca como «Baja».
+- **5 riesgos residuales priorizados** con su condición de cierre: 1) sin instancia independiente de quejas — muy alta; 2) protección de datos no probada — muy alta; 3) recursos insuficientes para funciones esenciales — muy alta; 4) facultades de interinidad no validadas — alta; 5) sin línea base ni datos de capacidad — alta.
+- **Continuidad:** sucesión temporal en 7 pasos (comunicar y documentar la vacante → Consejo verifica y convoca sesión extraordinaria → designar interina con duración, facultades y límites → traspaso seguro y revocación de accesos → informar a personal, familias y actores → revisar operación y definir selección permanente → documentar lecciones y actualizar el plan) y plan de continuidad en 4 niveles: esenciales (comunicación mínima, custodia, incidentes graves, seguimiento prioritario; revisión inicial en 24 h) · reducibles (difusión, viajes no esenciales, expansión, tareas diferibles) · suspendibles (nuevos servicios, expansión, nuevas admisiones sin capacidad segura) · reanudación (solo con evidencia de que la causa de suspensión se corrigió).
+
+### 10. Laboratorio de estrés — el corazón escalable de la app
+
+El laboratorio no es una página de texto: es un **motor de simulación reutilizable**. Cada módulo (1, 2, 3 y 4) registra sus escenarios en una configuración declarativa y el mismo motor los ejecuta. Agregar un escenario nuevo o un módulo nuevo debe ser agregar un objeto a esa configuración, sin reescribir componentes.
+
+**Arquitectura obligatoria del motor**
+
+- `src/stress/types.ts` — tipos `StressModule`, `StressScenario`, `StressVariable`, `StressResult`.
+- `src/stress/registry.ts` — registro central: un arreglo de módulos; cada módulo declara id, título, variables, escenarios precargados y reglas de cálculo.
+- `src/stress/engine.ts` — funciones puras que reciben variables y devuelven efectos por función, alertas activadas, autoridad que aprueba y puntaje estimado. Sin efectos secundarios, para poder probarlas.
+- `src/stress/components/` — controles genéricos que se pintan desde la configuración: deslizador de porcentaje, interruptor de evento, selector de severidad, línea de tiempo de respuesta.
+- Estado de la simulación en la URL (parámetros de búsqueda) para poder compartir un escenario por enlace, y botón «Restablecer» que vuelve al estado base del informe.
+
+**Cada resultado de simulación muestra siempre lo mismo:** qué se protege, qué se reduce o suspende, qué se aplaza, quién aprueba, en qué plazo se revisa, qué alertas MEAL se activan, qué riesgos residuales se agravan y qué condiciones de las 9 de cierre quedan bloqueadas. Todo resultado lleva la etiqueta `Supuesto de estrés`.
+
+**Variables que el usuario puede mover (por módulo)**
+
+- *Finanzas (módulos 2 y 3):* recorte de 0% a 80% con deslizador; año afectado (2026, 2027, 2028 o los tres); retraso del desembolso en meses; pérdida total de un financiador (interruptor por financiador).
+- *Personas y gobernanza (módulos 2 y 4):* vacante de cada una de las 6 funciones críticas (interruptor por función); renuncia de Dirección; conflicto de interés no declarado; queja contra Dirección; queja colectiva.
+- *Operación (módulos 1 y 3):* demanda por encima de la capacidad (deslizador relativo, sin cifras absolutas inventadas); derivación sin acuse; actor clave que no responde; canal de contacto caído.
+- *Datos y confianza (módulos 1, 2 y 4):* incidente de filtración o acceso indebido; pérdida de confianza de actores; suspensión temporal de admisiones.
+
+**Escenarios precargados — deben venir cargados y funcionar con un clic**
+
+1. *Recorte −20%:* se protege comunicación con casos activos, custodia de datos, incidentes graves y seguimiento; se reduce difusión, viajes no esenciales y contactos secundarios; aprueba Dirección, con revisión jurídica y de salvaguardas; revisión mensual.
+2. *Recorte −40%:* se protegen las funciones esenciales y la recepción solo dentro de capacidad segura; se reduce expansión, automatización no esencial, actividades públicas y nuevos servicios; aprueba el Consejo, con plan de contingencia y límites de admisión.
+3. *Recorte −60%:* se protege custodia segura, comunicación mínima, incidentes graves y derivación responsable; se suspende la expansión y lo no esencial y se evalúa pausa de admisiones; aprueba el Consejo: continuidad parcial, pausa ordenada o transferencia.
+4. *Choque simultáneo cuádruple (escenario del informe):* recorte del 40% tras 18 meses + renuncia de Dirección por conflicto no declarado + sin personal especializado + queja colectiva. Línea de tiempo de respuesta: 24 h — activar continuidad y proteger expedientes; 72 h — Dirección interina, límites y revisión independiente; 30 días — POA revisado y funciones esenciales; 90 días — decidir operación limitada o pausa ordenada.
+5. *Vacante crítica única:* el usuario elige la función y ve su riesgo y su alternativa temporal (datos de la sección 7).
+6. *Incidente de datos:* restringir accesos, detener transferencias inseguras, activar protocolo de incidente y especialista externo; la reanudación exige evidencia.
+7. *Queja contra Dirección:* la persona señalada queda excluida, autoriza el Consejo no implicado y ejecuta la instancia externa; seguir las 6 etapas y los plazos propuestos de quejas.
+8. *Simulador libre:* cualquier combinación de variables de todos los módulos a la vez, con resumen combinado.
+
+Antes de operar, el propio informe exige dejar definidos: presupuesto por función, costos comprometidos y obligaciones que no pueden reducirse sin revisión jurídica y de salvaguardas. Muestra esa nota en los escenarios financieros.
+
+**Cómo se recalcula — reglas, no cifras inventadas**
+
+- El motor trabaja sobre los montos reales de los POA: aplica el recorte al año o años elegidos y muestra monto restante, monto perdido y qué actividades quedan por debajo de su monto planeado, ordenadas por la prioridad del Módulo 1 (primero se protege la prioridad 1 y al final la 4).
+- El puntaje de resiliencia parte del base 29/100 y sus 5 dimensiones; cada choque resta puntos solo en las dimensiones que el propio informe vincula con ese choque (por ejemplo, vacante de Dirección afecta «Gobernanza y sucesión»; un recorte afecta «Flexibilidad estratégica y finanzas» y «POA y adaptación»). Muestra el puntaje estimado con la etiqueta `Supuesto de estrés` y una explicación en texto de por qué bajó o subió. Nunca presentes el puntaje simulado como el puntaje oficial.
+- Si el usuario activa la mitigación correspondiente (por ejemplo, «instancia externa de quejas aprobada» o «suplente designado»), el motor devuelve parte de los puntos y lo explica. Las mitigaciones disponibles son exactamente las condiciones de cierre de los riesgos residuales y las 9 condiciones antes de operar.
+- Botones: «Exportar escenario» (descarga un resumen en texto o JSON del escenario y su resultado), «Copiar enlace del escenario» y «Restablecer».
+
+**Escalabilidad — requisitos, no deseos**
+
+- Ningún módulo conoce el contenido de otro: se comunican solo por el registro de estrés y el archivo de datos.
+- Las vistas se cargan de forma diferida (*lazy loading* por ruta) para que la portada abra rápido aunque crezcan los módulos.
+- Todo texto largo vive en el archivo de datos, con su etiqueta de estado y su fuente, para poder corregir un dato sin tocar componentes.
+- Deja documentado en un `README.md` cómo agregar un módulo nuevo en 4 pasos: crear su carpeta, registrar sus datos, registrar sus escenarios de estrés y agregarlo a la navegación.
+- Sin backend, sin base de datos y sin claves secretas: todo el estado es local y la app es 100% estática. Si agregas analítica o formularios en el futuro, deben ser opcionales y no romper el despliegue estático.
+
+### 11. Fuentes y condiciones de cierre
+
+**9 condiciones antes de operar** (lista de verificación, las 9 en «Pendiente»):
+
+1. Aprobación formal de gobernanza, autoridad, conflictos, quejas y continuidad.
+2. Responsables y suplentes designados, con competencias y límites de acceso.
+3. Recursos mínimos confirmados: datos, comunicación y seguimiento.
+4. Validación jurídica: consentimiento, privacidad, transferencias, firma.
+5. Canal independiente de quejas probado, con protección contra represalias.
+6. Protocolos y directorio verificados; contactos no son acuerdos.
+7. Simulacro: incidente de datos, renuncia, recorte y queja colectiva.
+8. MEAL con definiciones, línea base y umbrales revisados con datos reales.
+9. Criterios transparentes para limitar admisiones y derivar con responsabilidad.
+
+Dictamen final que cierra la vista: «Coherencia estratégica favorable con reservas; planeación operativa parcial en documento; contingencias diseñadas, pendientes de validación; preparación real no demostrada. La documentación reduce ambigüedades; no sustituye la implementación».
+
+**Índice de fuentes — formato Oxford** (los superíndices del dashboard remiten a esta lista):
+
+1. ALERTA PUENTE, *Planeación estratégica, operativa y gobernanza revisadas* (Segundo Avance, documento de proyecto no publicado, 25 de octubre de 2026).
+2. ALERTA PUENTE, *Informe técnico del primer entregable: diagnóstico, Teoría del Cambio y prueba de estrés institucional* (documento de proyecto no publicado, 2026).
+3. ALERTA PUENTE, *Sistema de Procuración de Fondos* (hoja de cálculo, 2026): POA 1, POA 2 y POA 3; financiadores FIN-01 a FIN-03.
+4. Fundación para la Justicia y el Estado Democrático de Derecho, A.C., *Formato de propuesta técnica: ALERTA PUENTE* (2026).
+5. *Anexo 6 Op 2: Presupuesto organizacional* (2026), sección I, proyectos vigentes asegurados.
+6. Chevalier, J. M., & Buckles, D. J., *Participatory Action Research: Theory and Methods for Engaged Inquiry*, 2.ª ed. (Routledge, 2019).
+7. Project Management Institute, *A Guide to the Project Management Body of Knowledge (PMBOK Guide)*, 7.ª ed. (PMI, 2021).
+8. Committee on Enforced Disappearances, *General Comment No. 1 (2023) on Enforced Disappearance in the Context of Migration*, CED/C/GC/1 (Naciones Unidas, 2023).
+9. International Committee of the Red Cross & Brussels Privacy Hub, *Handbook on Data Protection in Humanitarian Action*, 2.ª ed. (ICRC, 2020).
+10. CHS Alliance, Groupe URD & Sphere, *Core Humanitarian Standard on Quality and Accountability* (2024).
+11. Naciones Unidas, *The Sustainable Development Goals Report 2025* (Naciones Unidas, 2025).
+12. Naciones Unidas, *Pacto Mundial para la Migración Segura, Ordenada y Regular* (2018).
+
+Nota al pie obligatoria: «Plazos de quejas, umbrales MEAL y escenarios 20/40/60% son propuestas de diseño o supuestos de estrés, no compromisos ni resultados».
+
+### 12. Diseño visual — más gráfico que narrativo
+
+Estilo de referencia: informe gráfico tipo *Index of Economic Freedom* de Heritage Foundation e *Informe de los ODS 2025* de la ONU. La información se entiende por tarjetas, medidores, barras, cuadrantes, líneas de tiempo y diagramas, no por párrafos largos.
+
+- Paleta sobria e institucional con un color principal, un color de acento y grises; las 4 etiquetas de estado tienen colores distintos y consistentes en toda la app. Modo claro por defecto; no uses fondos con imágenes de personas.
+- Tipografía sans-serif legible, jerarquía clara: cifra grande, etiqueta corta, nota breve. Ninguna tarjeta con más de 3 líneas de texto corrido sin un elemento gráfico.
+- Gráficos con biblioteca ligera (por ejemplo Recharts): barras por año y por actividad, barras horizontales de resiliencia, cuadrante impacto/esfuerzo, mapa de calor de riesgos, líneas de tiempo de respuesta y medidor 29/100. Todo gráfico tiene título, unidad, fuente en superíndice y texto alternativo.
+- Interactividad real en cada vista: pestañas, acordeones, paneles laterales al hacer clic, filtros por año y por estado, y deslizadores en el laboratorio. Nada de secciones estáticas que solo repitan un PDF.
+- Responsive completo: en móvil, las tablas se convierten en tarjetas apiladas y los diagramas en listas verticales, sin desplazamiento horizontal.
+- Accesibilidad: contraste suficiente, foco visible, navegación por teclado, etiquetas en formularios y `prefers-reduced-motion` respetado.
+- Sin fotos de personas migrantes ni imágenes sensibles. Si usas iconos, que sean geométricos o de interfaz.
+
+### 13. Arquitectura técnica y despliegue en Cloudflare Pages
+
+- **Stack:** React + Vite + TypeScript + Tailwind CSS. Enrutado del lado del cliente con una sola página (SPA). Sin servidor, sin API propia, sin variables secretas.
+- **Estructura de carpetas:** `src/data/` (datos del informe), `src/stress/` (motor de estrés), `src/modules/` (una carpeta por módulo: `arbol`, `estrategica`, `poa`, `gobernanza`), `src/components/` (componentes compartidos), `src/pages/` (portada, laboratorio, fuentes).
+- **Build para Cloudflare Pages, exactamente así:** comando de compilación `npm run build`, directorio de salida `dist`, versión de Node 20 o superior fijada en `.nvmrc` y en la variable `NODE_VERSION`. Incluye un archivo `public/_redirects` con `/* /index.html 200` para que las rutas internas funcionen, y `public/_headers` con cabeceras de seguridad básicas y caché larga solo para assets con hash.
+- Incluye también un `wrangler.toml` válido para despliegue con Wrangler (`name`, `compatibility_date`, `pages_build_output_dir = "dist"`) y documenta en el `README.md` las dos rutas de publicación: conectar el repositorio en Cloudflare Pages y publicar con `npx wrangler pages deploy dist`.
+- La app debe funcionar igual servida desde `dist/` en local (`npm run preview`) que en el dominio `*.pages.dev`. Rutas relativas para los assets; nada de rutas absolutas a un dominio concreto.
+- Rendimiento: divide el código por ruta, evita bibliotecas pesadas innecesarias y mantén la carga inicial ligera; el laboratorio puede cargar bajo demanda.
+- Nada de llamadas a APIs externas en tiempo de ejecución para los datos del informe: todo viaja dentro del bundle desde `src/data/`.
+
+### 14. Criterios de aceptación — verifica antes de entregar
+
+- [ ] Los totales cuadran en pantalla: POA 1 $2,867,400 + POA 2 $2,016,000 + POA 3 $2,394,000 = $7,277,400; recibido $0; brecha $0; hueco 2028 $473,400.
+- [ ] La resiliencia base es 29/100 con dimensiones 31, 34, 28, 26 y 26, y el simulador nunca la presenta como puntaje oficial cuando la recalcula.
+- [ ] Las 7 vistas existen y se puede navegar entre todas desde cualquier pantalla, también en móvil.
+- [ ] Cada módulo tiene su botón al Laboratorio de estrés y el laboratorio trae los 8 escenarios precargados funcionando, incluido el choque simultáneo cuádruple con su línea 24 h / 72 h / 30 días / 90 días.
+- [ ] Mover un control del laboratorio cambia en pantalla montos, actividades afectadas, alertas y puntaje estimado, sin recargar la página, y «Restablecer» vuelve al estado base.
+- [ ] Ningún dato aparece como resultado alcanzado, ningún actor aparece como aliado sin protocolo vigente y ninguna meta numérica aparece sin línea base.
+- [ ] Las 4 etiquetas de estado se usan en todas las vistas y los superíndices enlazan a la fuente correcta.
+- [ ] `npm run build` termina sin errores y genera `dist/`; `npm run preview` muestra la app completa.
+- [ ] Sin errores en consola, sin desplazamiento horizontal en móvil y con contraste y foco visibles.
+
+### 15. Formato de tu entrega
+
+Entrega el proyecto completo y ejecutable, archivo por archivo, en este orden: 1) `README.md` con cómo correrlo, cómo desplegarlo en Cloudflare Pages y cómo agregar un módulo o un escenario de estrés nuevo; 2) configuración (`package.json`, `vite.config`, `wrangler.toml`, `.nvmrc`, `public/_redirects`, `public/_headers`); 3) `src/data/` con todos los datos de este prompt; 4) `src/stress/` con el motor y el registro de escenarios; 5) componentes y páginas de las 7 vistas. Al final, un resumen breve de qué construiste y de qué quedó como «Pendiente de validación». No entregues fragmentos ni pseudo-código: código completo y listo para compilar.
+
+### FIN DEL PROMPT
+
+---
+
+## 3. Después de generar: publicar en Cloudflare Pages
+
+1. **Descarga o exporta el proyecto** que generó AI Studio y ábrelo en tu computadora. Comprueba que existen `package.json`, `wrangler.toml` y la carpeta `public/` con `_redirects`.
+2. **Pruébalo en local:** `npm install` y luego `npm run build`. Si el build pasa, corre `npm run preview` y revisa las 7 vistas y el laboratorio antes de publicar nada.
+3. **Publica, ruta A — desde el panel de Cloudflare:** Cloudflare Dashboard → Workers & Pages → Create → Pages → conecta tu repositorio de GitHub. Configuración: comando de compilación `npm run build`, directorio de salida `dist`, variable de entorno `NODE_VERSION` = `20`. Cloudflare te da una dirección `*.pages.dev`.
+4. **Publica, ruta B — desde la terminal:** `npx wrangler pages deploy dist --project-name alerta-puente`. Sirve para publicar rápido sin conectar Git; para actualizaciones continuas conviene la ruta A.
+5. **Verifica en la dirección pública:** abre cada ruta interna directamente (por ejemplo, la del laboratorio) y recarga la página. Si una ruta interna devuelve 404 al recargar, falta el `_redirects` de la SPA: pídelo con el prompt de seguimiento 2 de la sección 4.
+
+## 4. Prompts cortos de seguimiento (misma conversación en AI Studio)
+
+Úsalos uno por uno, solo si los necesitas. No vuelvas a pegar el prompt completo.
+
+**1. Si el build falla**
+
+> Corrige los errores de compilación hasta que `npm run build` termine sin errores y genere `dist/`. No cambies datos, cifras ni textos del informe; solo corrige código y configuración.
+
+**2. Si Cloudflare devuelve 404 en rutas internas**
+
+> Agrega o corrige `public/_redirects` con la regla `/* /index.html 200` y verifica que `wrangler.toml` apunte a `dist`. Explícame en dos líneas qué cambiaste.
+
+**3. Para agregar un escenario de estrés nuevo**
+
+> Agrega al registro de estrés un escenario nuevo llamado «[nombre]» con estas variables: [describe el choque]. Debe usar el mismo motor y la misma pantalla de resultados que los demás escenarios: qué se protege, qué se reduce, quién aprueba, alertas activadas y efecto en la resiliencia. No modifiques los escenarios existentes.
+
+**4. Para agregar un módulo nuevo**
+
+> Agrega un módulo nuevo llamado «[nombre]» siguiendo el patrón de los módulos existentes: datos en `src/data/`, vista propia en `src/modules/`, entrada en la navegación y al menos dos escenarios registrados en el Laboratorio de estrés. Documenta los cambios en el `README.md`.
+
+**5. Si algún dato se ve como resultado alcanzado**
+
+> Revisa todas las vistas y corrige cualquier texto, gráfico o etiqueta que presente una propuesta, un pendiente de validación o un supuesto de estrés como un hecho o un resultado alcanzado. Aplica las 4 etiquetas de estado de forma consistente y dime qué corregiste.
+
+---
+
+## 5. Qué incluye el prompt y qué no
+
+El prompt ya trae, listos para que AI Studio los use sin buscar nada más:
+
+- Todas las cifras del informe: $7,277,400 confirmado, $0 recibido, brecha $0, hueco 2028 de $473,400 y resiliencia 29/100 con sus 5 dimensiones.
+- Los 3 POA completos por actividad: POA 1 con sus 8 líneas (ACT-01 a ACT-07 y ADM-01), POA 2 con ACT-08 a ACT-13 y ADM-02, y POA 3 con ACT-14 a ACT-19 y ADM-03.
+- El contenido de las 4 partes: árbol de soluciones y sus 4 prioridades, identidad con misión, visión y 7 valores, 3 objetivos estratégicos, 6 funciones críticas, proceso de 6 pasos, 14 indicadores MEAL, organigrama, RACI de contingencia, matriz de autoridad de 7 decisiones, 8 riesgos, 5 riesgos residuales, continuidad y las 9 condiciones antes de operar.
+- Los 8 escenarios de estrés precargados, incluido el choque simultáneo cuádruple del informe con su respuesta en 24 h, 72 h, 30 días y 90 días.
+- La bibliografía completa de 12 fuentes en formato Oxford, para los superíndices.
+- La configuración exacta de Cloudflare Pages: `npm run build`, salida `dist`, Node 20, `_redirects` para la SPA y `wrangler.toml`.
+
+Lo que el prompt **no** promete, porque el informe tampoco lo tiene: fechas reales de inicio (los periodos son M1–M12 relativos), números de convenio ni fechas de firma de los 3 financiadores, metas numéricas de indicadores (no hay línea base) y ningún resultado operativo. En el dashboard todo eso aparece como «Pendiente de validación».
