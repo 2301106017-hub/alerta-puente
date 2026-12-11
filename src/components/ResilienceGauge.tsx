@@ -17,7 +17,7 @@ export const ResilienceGauge: React.FC<ResilienceGaugeProps> = ({
   note,
   size = 'md',
 }) => {
-  const clamped = Math.max(0, Math.min(100, score));
+  const clamped = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
   const radius = size === 'sm' ? 46 : 60;
   const stroke = size === 'sm' ? 9 : 11;
   const cx = radius + stroke;
@@ -52,7 +52,7 @@ export const ResilienceGauge: React.FC<ResilienceGaugeProps> = ({
             fill="none"
             stroke="#E2E8F0"
             strokeWidth={stroke}
-            strokeLinecap="butt"
+            strokeLinecap="round"
           />
           <path
             d={`M ${stroke} ${cy} A ${radius} ${radius} 0 0 1 ${cx + radius} ${cy}`}
@@ -60,7 +60,7 @@ export const ResilienceGauge: React.FC<ResilienceGaugeProps> = ({
             stroke={arcColor}
             strokeWidth={stroke}
             strokeDasharray={`${filled} ${circumference}`}
-            strokeLinecap="butt"
+            strokeLinecap="round"
           />
           <text
             x={cx}

@@ -21,6 +21,18 @@ export const AppShell: React.FC<AppShellProps> = ({
   const groupB = APP_ROUTES.filter((r) => r.group === 'B');
   const portadaRoute = APP_ROUTES[0];
 
+  const navLinkClass = (active: boolean) =>
+    `rounded-full px-2.5 xl:px-3 py-1.5 whitespace-nowrap transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B6B] ${
+      active
+        ? 'bg-gradient-to-r from-[#0D2B4E] to-[#006B6B] text-white font-bold shadow-md shadow-[#0D2B4E]/25'
+        : 'hover:bg-[#006B6B]/10 hover:text-[#0D2B4E]'
+    }`;
+
+  const mobileLinkClass = (active: boolean) =>
+    active
+      ? 'block px-3 py-2.5 text-sm rounded-xl bg-gradient-to-r from-[#0D2B4E] to-[#006B6B] text-white font-semibold shadow-sm'
+      : 'block px-3 py-2.5 text-sm rounded-xl text-slate-700 hover:bg-[#006B6B]/10 hover:text-[#0D2B4E] transition-colors';
+
   const handleLinkClick = (e: React.MouseEvent, path: AppRoute) => {
     e.preventDefault();
     setMobileOpen(false);
@@ -28,31 +40,34 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      <header className="sticky top-0 z-40 bg-white border-b border-slate-200">
+    <div className="min-h-screen flex flex-col text-[#0F172A]">
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-slate-900/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 lg:gap-8">
           {/* Zone 1: Wordmark */}
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className="font-display font-bold text-base sm:text-lg tracking-tight text-[#0D2B4E] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D2B4E]"
+            className="group inline-flex items-center gap-2.5 font-display font-bold text-base sm:text-lg tracking-tight text-[#0D2B4E] whitespace-nowrap shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#006B6B]"
           >
-            ALERTA PUENTE
+            <span aria-hidden="true" className="h-7 w-1.5 rounded-full bg-gradient-to-b from-[#D99B26] via-[#E8C87A] to-[#006B6B] shadow-sm transition duration-300 group-hover:scale-y-110" />
+            <span>
+              ALERTA <span className="text-[#006B6B]">PUENTE</span>
+            </span>
           </a>
 
           {/* Zone 2: Clean single-line navigation links */}
           <nav
             aria-label="Navegación principal"
-            className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600"
+            className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-[13px] xl:text-sm font-medium text-slate-600"
           >
-            <a href={portadaRoute.path} onClick={(e) => handleLinkClick(e, portadaRoute.path)} aria-current={currentRoute === portadaRoute.path ? 'page' : undefined} className={currentRoute === portadaRoute.path ? 'text-[#0D2B4E] font-bold underline underline-offset-4 decoration-red-600 decoration-2' : 'hover:text-[#0D2B4E]'}>{portadaRoute.shortLabel}</a>
-            <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-wider text-slate-400 border-l border-slate-200 pl-4">Del problema a la solución</span>
+            <a href={portadaRoute.path} onClick={(e) => handleLinkClick(e, portadaRoute.path)} aria-current={currentRoute === portadaRoute.path ? 'page' : undefined} className={navLinkClass(currentRoute === portadaRoute.path)}>{portadaRoute.shortLabel}</a>
+            <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-wider text-slate-400 border-l border-slate-200 pl-3 ml-1">Del problema a la solución</span>
             {groupA.map((route) => { const active = currentRoute === route.path; return (
-              <a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={active ? 'text-[#0D2B4E] font-bold underline underline-offset-4 decoration-red-600 decoration-2' : 'hover:text-[#0D2B4E]'}>{route.shortLabel}</a>
+              <a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={navLinkClass(active)}>{route.shortLabel}</a>
             ); })}
-            <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-wider text-slate-400 border-l border-slate-200 pl-4">Soluciones, planeación y gobernanza</span>
+            <span className="hidden xl:inline text-[10px] font-bold uppercase tracking-wider text-slate-400 border-l border-slate-200 pl-3 ml-1">Soluciones, planeación y gobernanza</span>
             {groupB.map((route) => { const active = currentRoute === route.path; return (
-              <a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={active ? 'text-[#0D2B4E] font-bold underline underline-offset-4 decoration-red-600 decoration-2' : 'hover:text-[#0D2B4E]'}>{route.shortLabel}</a>
+              <a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={navLinkClass(active)}>{route.shortLabel}</a>
             ); })}
           </nav>
 
@@ -64,10 +79,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                 setMobileOpen(false);
                 onNavigate('/laboratorio');
               }}
-              className={`px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-[4px] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D2B4E] ${
+              className={`px-4 py-2 text-xs sm:text-sm font-semibold rounded-full whitespace-nowrap shrink-0 cursor-pointer shadow-md transition duration-300 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B6B] ${
                 currentRoute === '/laboratorio'
-                  ? 'bg-[#B8332A] text-white'
-                  : 'bg-[#0D2B4E] text-white hover:bg-[#143D6B]'
+                  ? 'bg-gradient-to-r from-[#94231B] to-[#B8332A] text-white shadow-[#B8332A]/30'
+                  : 'bg-gradient-to-r from-[#0D2B4E] to-[#006B6B] text-white shadow-[#0D2B4E]/25 hover:brightness-110'
               }`}
             >
               Laboratorio de estrés
@@ -79,7 +94,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               aria-expanded={mobileOpen}
               aria-controls="mobile-navigation"
               aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
-              className="lg:hidden p-2 text-slate-700 hover:text-[#0D2B4E] border border-slate-200 rounded-[4px] focus-visible:outline-2 focus-visible:outline-[#0D2B4E]"
+              className="lg:hidden p-2 text-slate-700 hover:text-[#0D2B4E] hover:bg-[#006B6B]/10 border border-slate-200 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-[#006B6B]"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -87,14 +102,15 @@ export const AppShell: React.FC<AppShellProps> = ({
         </div>
 
         {/* Permanent unboxed indicator strip */}
-        <div className="bg-[#0D2B4E] text-slate-100 border-t border-[#173B66]">
+        <div className="bg-gradient-to-r from-[#081F3A] via-[#0D2B4E] to-[#006B6B] text-slate-100 border-t border-[#0A3558]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1 flex items-center justify-between gap-4 text-[11px] sm:text-xs font-mono tabular-nums overflow-x-auto">
-            <span className="whitespace-nowrap">
-              Fase de diseño <span aria-hidden="true">·</span> $0 MXN recibido{' '}
-              <span aria-hidden="true">·</span> Resiliencia 29/100
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#E8C87A] shadow-[0_0_8px_rgba(232,200,122,0.9)]" />
+              Mecanismo de articulación transfronteriza <span aria-hidden="true">·</span> 2026–2028{' '}
+              <span aria-hidden="true">·</span> $7,277,400 MXN confirmado
             </span>
-            <span className="hidden md:inline text-slate-300 whitespace-nowrap">
-              Sin línea base operativa · Propuesta académica 2026
+            <span className="hidden md:inline text-teal-50/85 whitespace-nowrap">
+              México · Guatemala · Honduras · El Salvador · Panamá
             </span>
           </div>
         </div>
@@ -104,13 +120,13 @@ export const AppShell: React.FC<AppShellProps> = ({
           <nav
             id="mobile-navigation"
             aria-label="Menú móvil"
-            className="lg:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-1"
+            className="lg:hidden bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 py-3 space-y-1 shadow-lg shadow-slate-900/5"
           >
-            <a href={portadaRoute.path} onClick={(e) => handleLinkClick(e, portadaRoute.path)} aria-current={currentRoute === portadaRoute.path ? 'page' : undefined} className={currentRoute === portadaRoute.path ? 'block px-3 py-2.5 text-sm rounded-[4px] bg-[#E8F0F7] text-[#0D2B4E] font-semibold' : 'block px-3 py-2.5 text-sm rounded-[4px] text-slate-700 hover:bg-slate-100'}>{portadaRoute.label}</a>
+            <a href={portadaRoute.path} onClick={(e) => handleLinkClick(e, portadaRoute.path)} aria-current={currentRoute === portadaRoute.path ? 'page' : undefined} className={mobileLinkClass(currentRoute === portadaRoute.path)}>{portadaRoute.label}</a>
             <p className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Del problema a la solución</p>
-            {groupA.map((route) => { const active = currentRoute === route.path; return (<a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={active ? 'block px-3 py-2.5 text-sm rounded-[4px] bg-[#E8F0F7] text-[#0D2B4E] font-semibold' : 'block px-3 py-2.5 text-sm rounded-[4px] text-slate-700 hover:bg-slate-100'}>{route.label}</a>); })}
+            {groupA.map((route) => { const active = currentRoute === route.path; return (<a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={mobileLinkClass(active)}>{route.label}</a>); })}
             <p className="px-3 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">Soluciones, planeación y gobernanza</p>
-            {groupB.map((route) => { const active = currentRoute === route.path; return (<a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={active ? 'block px-3 py-2.5 text-sm rounded-[4px] bg-[#E8F0F7] text-[#0D2B4E] font-semibold' : 'block px-3 py-2.5 text-sm rounded-[4px] text-slate-700 hover:bg-slate-100'}>{route.label}</a>); })}
+            {groupB.map((route) => { const active = currentRoute === route.path; return (<a key={route.path} href={route.path} onClick={(e) => handleLinkClick(e, route.path)} aria-current={active ? 'page' : undefined} className={mobileLinkClass(active)}>{route.label}</a>); })}
           </nav>
         )}
       </header>
@@ -119,7 +135,8 @@ export const AppShell: React.FC<AppShellProps> = ({
         {children}
       </main>
 
-      <footer className="bg-white border-t border-slate-200 mt-12">
+      <footer className="relative mt-12 border-t border-slate-200/90 bg-gradient-to-b from-white to-[#EEF4FA]">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-[#D99B26] via-[#006B6B] to-[#0D2B4E]" />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs text-slate-600">
           <div className="space-y-1">
             <p className="font-medium text-slate-800">{PROJECT_META.authors}</p>
@@ -129,14 +146,14 @@ export const AppShell: React.FC<AppShellProps> = ({
             <a
               href="/fuentes"
               onClick={(e) => handleLinkClick(e, '/fuentes')}
-              className="text-[#0D2B4E] hover:underline font-medium whitespace-nowrap"
+              className="rounded-full px-3 py-1.5 text-[#0D2B4E] font-medium whitespace-nowrap transition-colors hover:bg-[#006B6B]/10 focus-visible:outline-2 focus-visible:outline-[#006B6B]"
             >
               Fuentes Oxford y 9 condiciones
             </a>
             <a
               href="/laboratorio"
               onClick={(e) => handleLinkClick(e, '/laboratorio')}
-              className="text-[#B8332A] hover:underline font-medium whitespace-nowrap"
+              className="rounded-full px-3 py-1.5 text-[#B8332A] font-medium whitespace-nowrap transition-colors hover:bg-[#B8332A]/10 focus-visible:outline-2 focus-visible:outline-[#B8332A]"
             >
               Laboratorio de estrés
             </a>

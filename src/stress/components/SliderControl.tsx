@@ -15,6 +15,9 @@ export const SliderControl: React.FC<SliderControlProps> = ({
   const min = variable.min ?? 0;
   const max = variable.max ?? 100;
   const step = variable.step ?? 5;
+  const safeValue = Number.isFinite(value)
+    ? Math.max(min, Math.min(max, value))
+    : min;
 
   return (
     <div className="py-3 border-b border-slate-200 last:border-b-0">
@@ -26,7 +29,7 @@ export const SliderControl: React.FC<SliderControlProps> = ({
           {variable.label}
         </label>
         <span className="font-mono text-sm font-semibold text-[#0D2B4E] tabular-nums shrink-0">
-          {value}
+          {safeValue}
           {variable.unit || ''}
         </span>
       </div>
@@ -36,9 +39,12 @@ export const SliderControl: React.FC<SliderControlProps> = ({
         min={min}
         max={max}
         step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-2 bg-slate-200 rounded-sm appearance-none cursor-pointer accent-[#0D2B4E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D2B4E]"
+        value={safeValue}
+        onChange={(e) => {
+          const next = Number(e.target.value);
+          onChange(Number.isFinite(next) ? Math.max(min, Math.min(max, next)) : min);
+        }}
+        className="w-full h-2 bg-gradient-to-r from-[#006B6B]/25 to-[#B8332A]/30 rounded-full appearance-none cursor-pointer accent-[#0D2B4E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B6B]"
       />
       <p className="text-xs text-slate-600 mt-1.5 leading-snug">{variable.description}</p>
     </div>

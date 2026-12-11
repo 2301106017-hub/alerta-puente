@@ -103,8 +103,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   return (
     <div className="space-y-8">
       {/* Encabezado editorial estilo informe Heritage / ODS 2025 */}
-      <section className="bg-[#0D2B4E] text-white p-6 sm:p-8 border border-[#091E38]">
-        <div className="max-w-4xl">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081F3A] via-[#0D2B4E] to-[#006B6B] text-white p-6 sm:p-8 border border-[#0A3558] shadow-xl shadow-[#0D2B4E]/20">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#D99B26]/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-40 h-64 w-64 rounded-full bg-[#2DD4BF]/15 blur-3xl" />
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D99B26] via-[#E8C87A] to-[#2DD4BF]" />
+        <div className="relative max-w-4xl">
           <p className="font-mono text-xs tracking-wider text-[#E8C87A] mb-2">
             ALERTA PUENTE · SEGUNDO INFORME · 2026
           </p>
@@ -120,28 +123,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </p>
         </div>
 
-        {/* Banda de fase de diseño */}
-        <div className="mt-6 bg-[#FCECEB] text-[#7A1B14] border border-[#E5ACA8] border-t-2 border-t-[#B8332A] p-4 text-sm leading-relaxed">
-          <span className="font-semibold">Fase de diseño: </span>
-          {PROJECT_META.designPhaseBanner}
-        </div>
       </section>
 
-      <section aria-label="Confirmado frente a recibido" className="bg-white border border-slate-200 p-5 space-y-5">
+      <section aria-label="Confirmado frente a recibido" className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-sm shadow-slate-900/5">
         <div className="space-y-3">
           <h2 className="font-display text-base font-bold text-[#0F172A]">Confirmado vs. Recibido</h2>
-          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">Confirmado</span><span className="font-bold text-[#0D2B4E]">$7,277,400 MXN</span></div><div className="mt-1 h-5 rounded bg-slate-100"><div className="h-5 rounded bg-[#0D2B4E]" style={{ width: '100%' }} /></div></div>
-          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">Recibido</span><span className="font-bold text-red-600">{/* 4 tarjetas grandes principales */} MXN</span></div><div className="mt-1 h-5 rounded bg-slate-100 border border-dashed border-slate-300" /></div>
-          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">2028: confirmado + por conseguir</span><span className="font-bold text-[#0D2B4E]">$2,394,000 + $473,400</span></div><div className="mt-1 h-5 rounded bg-slate-100 flex overflow-hidden"><div className="h-5 bg-[#0D2B4E]" style={{ width: '83.5%' }} /><div className="h-5 bg-amber-400" style={{ width: '16.5%' }} /></div><p className="text-xs text-slate-500 mt-1">El segmento ámbar son los $473,400 MXN por conseguir para llegar a $2,867,400 MXN en 2028.</p></div>
+          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">Confirmado</span><span className="font-bold text-[#0D2B4E]">$7,277,400 MXN</span></div><div className="mt-1 h-5 rounded-full bg-slate-100 overflow-hidden"><div className="h-5 rounded-full bg-gradient-to-r from-[#0D2B4E] via-[#0F4C75] to-[#006B6B]" style={{ width: '100%' }} /></div></div>
+          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">Recibido</span><span className="font-bold text-red-600">$0 MXN</span></div><div className="mt-1 h-5 rounded-full bg-slate-50 border border-dashed border-slate-300" /></div>
+          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">2028: confirmado + por conseguir</span><span className="font-bold text-[#0D2B4E]">$2,394,000 + $473,400</span></div><div className="mt-1 h-5 rounded-full bg-slate-100 flex overflow-hidden"><div className="h-5 bg-gradient-to-r from-[#0D2B4E] to-[#006B6B]" style={{ width: '83.5%' }} /><div className="h-5 bg-gradient-to-r from-[#D99B26] to-[#E8C87A]" style={{ width: '16.5%' }} /></div><p className="text-xs text-slate-500 mt-1">El segmento ámbar son los $473,400 MXN por conseguir para llegar a $2,867,400 MXN en 2028.</p></div>
         </div>
         <div className="grid sm:grid-cols-3 gap-3 text-center">
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs font-bold text-slate-400">2026</p><p className="font-bold text-[#0D2B4E]">FAU-AL</p></div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs font-bold text-slate-400">2027</p><p className="font-bold text-[#0D2B4E]">Ford Foundation</p></div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs font-bold text-slate-400">2028</p><p className="font-bold text-[#0D2B4E]">UNVFVT</p></div>
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#0D2B4E] bg-gradient-to-b from-[#EEF4FA] to-white p-3 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"><p className="text-xs font-bold text-slate-500">2026</p><p className="font-bold text-[#0D2B4E]">FAU-AL</p></div>
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#006B6B] bg-gradient-to-b from-[#E6F4F1] to-white p-3 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"><p className="text-xs font-bold text-slate-500">2027</p><p className="font-bold text-[#0D2B4E]">Ford Foundation</p></div>
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#D99B26] bg-gradient-to-b from-[#FDF6E4] to-white p-3 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"><p className="text-xs font-bold text-slate-500">2028</p><p className="font-bold text-[#0D2B4E]">UNVFVT</p></div>
         </div>
         <p className="text-center font-display font-bold text-[#0F172A]">3 años, 3 donantes, un donante por año, sin respaldo.</p>
         <div className="flex flex-wrap items-center justify-center gap-2 text-sm font-semibold">
-          {['Falla estructural del puente', 'Sin autoridad formal', 'Sin canal independiente de quejas', 'Capacidad segura no demostrada', 'Sin línea base MEAL'].map((eslabon, i, arr) => (<span key={eslabon} className="flex items-center gap-2"><span className="rounded-lg border-2 border-dashed border-red-400 bg-red-50 text-red-700 px-3 py-1.5">{eslabon} <span aria-hidden="true">✕</span></span>{i < arr.length - 1 && <span className="text-red-600 font-bold" aria-hidden="true">⌒</span>}</span>))}
+          {['Falla estructural del puente', 'Sin autoridad formal', 'Sin canal independiente de quejas', 'Capacidad segura no demostrada', 'Sin línea base MEAL'].map((eslabon, i, arr) => (<span key={eslabon} className="flex items-center gap-2"><span className="rounded-full border border-red-300 bg-gradient-to-b from-white to-red-50 text-red-800 px-3.5 py-1.5 shadow-sm shadow-red-900/5">{eslabon} <span aria-hidden="true">✕</span></span>{i < arr.length - 1 && <span className="text-red-600 font-bold" aria-hidden="true">⌒</span>}</span>))}
         </div>
       </section>
       {/* 4 tarjetas grandes principales */}
@@ -161,7 +159,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
             return (
               <div
                 key={metric.id}
-                className={`bg-white border border-slate-200 p-5 flex flex-col justify-between ${def.topRuleClass}`}
+                className={`rounded-2xl bg-white/95 border border-slate-200/90 p-5 flex flex-col justify-between shadow-sm shadow-slate-900/5 transition duration-300 hover:-translate-y-0.5 hover:shadow-md ${def.topRuleClass}`}
               >
                 <div>
                   <div className="flex items-start justify-between gap-2 mb-3">
@@ -200,7 +198,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           {SECONDARY_COVER_FACTS.map((fact) => (
             <div
               key={fact.id}
-              className="bg-white border border-slate-200 px-4 py-3 flex items-center justify-between gap-3"
+              className="rounded-xl bg-white/95 border border-slate-200/90 px-4 py-3 flex items-center justify-between gap-3 shadow-sm shadow-slate-900/5 transition duration-300 hover:shadow-md"
             >
               <div className="min-w-0">
                 <div className="text-xs text-slate-600">
@@ -221,7 +219,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       {/* Gráficos principales: Financiamiento trienal y Resiliencia por dimensión */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Gráfico 1: Financiamiento por año y financiador */}
-        <div className="bg-white border border-slate-200 p-5 border-t-2 border-t-[#0D2B4E]">
+        <div className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 border-t-4 border-t-[#0D2B4E] shadow-sm shadow-slate-900/5">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
             <div>
               <h3 className="font-display text-base font-bold text-[#0F172A]">
@@ -297,7 +295,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
         </div>
 
         {/* Gráfico 2: Resiliencia por dimensión */}
-        <div className="bg-white border border-slate-200 p-5 border-t-2 border-t-[#B8332A]">
+        <div className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 border-t-4 border-t-[#B8332A] shadow-sm shadow-slate-900/5">
           <div className="flex flex-wrap items-start justify-between gap-2 mb-1">
             <div>
               <h3 className="font-display text-base font-bold text-[#0F172A]">
@@ -362,7 +360,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
       {/* Dictamen preliminar + Cómo leer este informe */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-white border border-slate-200 border-t-2 border-t-[#006B6B] p-5 flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-2xl bg-white/95 border border-slate-200/90 border-t-4 border-t-[#006B6B] p-5 flex flex-col justify-between shadow-sm shadow-slate-900/5">
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="font-display text-base font-bold text-[#0F172A]">
@@ -406,7 +404,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-white border border-slate-200 p-5">
+        <div className="lg:col-span-7 rounded-2xl bg-white/95 border border-slate-200/90 p-5 shadow-sm shadow-slate-900/5">
           <h2 className="font-display text-base font-bold text-[#0F172A] mb-1">
             Cómo leer este informe: 4 etiquetas obligatorias
             <SourceSuperscript sources={[1, 2]} onNavigate={onNavigate} />
@@ -421,7 +419,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               return (
                 <div
                   key={def.id}
-                  className={`border border-slate-200 bg-slate-50 p-4 ${def.topRuleClass}`}
+                  className={`rounded-xl border border-slate-200 bg-gradient-to-b from-white to-slate-50 p-4 shadow-sm ${def.topRuleClass}`}
                 >
                   <div className="mb-2">
                     <StatusBadge status={def.id} />
@@ -448,7 +446,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
               key={item.route}
               type="button"
               onClick={() => onNavigate(item.route)}
-              className="text-left bg-white border border-slate-200 hover:border-[#0D2B4E] p-4 flex flex-col justify-between transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0D2B4E]"
+              className="group text-left rounded-2xl bg-white/95 border border-slate-200/90 hover:border-[#006B6B]/60 p-4 flex flex-col justify-between shadow-sm shadow-slate-900/5 transition duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#0D2B4E]/10 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#006B6B]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">

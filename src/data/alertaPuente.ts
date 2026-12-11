@@ -126,8 +126,6 @@ export const PROJECT_META = {
     'Árbol de soluciones, planeación estratégica, planeación operativa anual y gobernanza',
   tagline:
     'Mecanismo de articulación transfronteriza para la búsqueda, identificación y acompañamiento de familias de personas migrantes desaparecidas.',
-  designPhaseBanner:
-    'Fase de diseño. ALERTA PUENTE es una propuesta: sin personal contratado, convenios firmados, casos atendidos ni resultados históricos. Este tablero distingue base documental, propuesta, pendiente de validación y supuesto de estrés.',
   preliminaryVerdict:
     'Diseño estratégicamente coherente; preparación real para operar, pendiente de aprobación formal, recursos mínimos, nombramiento de titulares y suplentes, validación jurídica, protocolos probados y canales de queja independientes.',
   finalVerdict:

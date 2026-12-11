@@ -20,10 +20,39 @@ function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+function finiteClamp(val: number, min: number, max: number): number {
+  return Number.isFinite(val) ? clamp(val, min, max) : min;
+}
+
+const VALID_SCOPES: StressVariablesState['affectedScope'][] = [
+  'all',
+  '2026',
+  '2027',
+  '2028',
+];
+
+/**
+ * Normaliza cualquier entrada (controles o parámetros de URL compartidos)
+ * a rangos seguros: sin NaN/Infinity, sin recortes negativos ni >100% y
+ * sin montos restantes negativos. No altera el modelo dentro de rango.
+ */
+function sanitizeStressState(state: StressVariablesState): StressVariablesState {
+  return {
+    ...state,
+    cutPercent: finiteClamp(state.cutPercent, 0, 100),
+    affectedScope: VALID_SCOPES.includes(state.affectedScope)
+      ? state.affectedScope
+      : 'all',
+    disbursementDelayMonths: finiteClamp(state.disbursementDelayMonths, 0, 12),
+    demandOverCapacityPct: finiteClamp(state.demandOverCapacityPct, 0, 100),
+  };
+}
+
 export function runStressSimulation(
-  state: StressVariablesState,
+  inputState: StressVariablesState,
   scenarioId = 'simulador-libre'
 ): StressResult {
+  const state = sanitizeStressState(inputState);
   const scenario = STRESS_SCENARIOS.find((s) => s.id === scenarioId) ?? STRESS_SCENARIOS[7];
 
   // 1. Calcular impacto financiero sobre actividades reales del POA
@@ -53,7 +82,11 @@ export function runStressSimulation(
     const yearInfo = ANNUAL_FUNDING.find((f) => f.year === yr)!;
     const yearPlanned = yearInfo.amount;
     const cutPct = yearCuts[yr];
-    let availableBudget = Math.round(yearPlanned * (1 - cutPct / 100));
+    let availableBudget = clamp(
+      Math.round(yearPlanned * (1 - finiteClamp(cutPct, 0, 100) / 100)),
+      0,
+      yearPlanned
+    );
 
     plannedTotal += yearPlanned;
     remainingTotal += availableBudget;
@@ -96,7 +129,10 @@ export function runStressSimulation(
   });
 
   const lostTotal = plannedTotal - remainingTotal;
-  const effectiveCutPercent = plannedTotal > 0 ? Math.round((lostTotal / plannedTotal) * 1000) / 10 : 0;
+  const effectiveCutPercent =
+    plannedTotal > 0
+      ? clamp(Math.round((lostTotal / plannedTotal) * 1000) / 10, 0, 100)
+      : 0;
 
   // 2. Vacantes críticas activas
   const vacancyMap: { active: boolean; roleId: string }[] = [
@@ -260,7 +296,7 @@ export function runStressSimulation(
   }
 
   if (protectedSet.size === 0) {
-    protectedSet.add('Sin choques activos: estado base de fase de diseño (sin operación iniciada).');
+    protectedSet.add('Sin choques activos: estado base del tablero 2026–2028.');
     reducedSet.add('Ninguna reducción simulada activa.');
     deferredSet.add('Inicio de casos reales pendiente de cumplir las 9 condiciones antes de operar.');
     approversSet.add('Consejo / Patronato (aprobación inicial pendiente)');
@@ -403,9 +439,17 @@ export function runStressSimulation(
     };
   });
 
-  const simulatedResilience = Math.round(
-    dimensionDeltas.reduce((sum, d) => sum + d.simulatedScore, 0) / dimensionDeltas.length
-  );
+  const simulatedResilience =
+    dimensionDeltas.length > 0
+      ? clamp(
+          Math.round(
+            dimensionDeltas.reduce((sum, d) => sum + d.simulatedScore, 0) /
+              dimensionDeltas.length
+          ),
+          0,
+          100
+        )
+      : 0;
 
   const explanationNotes: string[] = [];
   dimensionDeltas.forEach((d) => {
@@ -528,7 +572,7 @@ export function searchParamsToState(search: string): {
       (baseState as unknown as Record<string, unknown>)[key] = raw === 'true';
     } else if (typeof def === 'number') {
       const parsed = Number(raw);
-      if (!Number.isNaN(parsed)) {
+      if (Number.isFinite(parsed)) {
         (baseState as unknown as Record<string, unknown>)[key] = parsed;
       }
     } else {
@@ -544,8 +588,10 @@ export function searchParamsToState(search: string): {
     : 'choque-cuadruple';
 
   return {
-    state: baseState,
+    state: sanitizeStressState(baseState),
     scenarioId: resolvedScenario,
-    moduleFilter,
+    moduleFilter: ['all', 'm1', 'm2', 'm3', 'm4'].includes(moduleFilter)
+      ? moduleFilter
+      : 'all',
   };
 }

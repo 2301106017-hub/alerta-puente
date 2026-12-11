@@ -135,7 +135,7 @@ export const StressLabPage: React.FC<StressLabPageProps> = ({ onNavigate }) => {
       content = JSON.stringify(
         {
           proyecto: 'ALERTA PUENTE',
-          estado: 'Supuesto de estrés (fase de diseño)',
+          estado: 'Supuesto de estrés',
           escenario: result.scenarioTitle,
           variables: vars,
           resultado: result,
