@@ -1,597 +1,809 @@
 import {
   ANNUAL_FUNDING,
-  CRITICAL_FUNCTIONS,
-  FINANCIAL_STRESS_PRECONDITION,
   POA_ACTIVITIES,
-  RESILIENCE_DIMENSIONS,
-  RESILIENCE_NOTE,
-  RESIDUAL_RISKS,
+  PoaActivity,
+  formatMXN,
 } from '../data/alertaPuente';
-import { DEFAULT_STRESS_STATE, STRESS_SCENARIOS } from './registry';
 import {
-  ActivityImpactRow,
-  DimensionDelta,
-  StressResult,
-  StressTimelineStep,
-  StressVariablesState,
+  DEMAND_ACTIVITY_IDS,
+  HORIZON_MONTHS,
+  PROCUREMENT_PLAN,
+  monthLabel,
+  monthShortLabel,
+} from './registry';
+import {
+  CutRecommendation,
+  EnvelopeSummary,
+  FlowSummary,
+  LeverConfig,
+  LeverImpact,
+  MonthFlow,
+  ShockConfig,
+  ShockImpact,
+  StressSimulationResult,
+  TrafficLight,
 } from './types';
 
-function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
+const EPSILON = 0.005;
+const ENVELOPE_YEARS = ANNUAL_FUNDING.map((funding) => funding.year);
+const ACTIVITY_BY_ID = new Map(POA_ACTIVITIES.map((activity) => [activity.id, activity]));
+const FUNDING_BY_YEAR = new Map<number, (typeof ANNUAL_FUNDING)[number]>(
+  ANNUAL_FUNDING.map((funding) => [funding.year, funding]),
+);
+
+function finiteClamp(value: number, min: number, max: number): number {
+  return Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : min;
 }
 
-function finiteClamp(val: number, min: number, max: number): number {
-  return Number.isFinite(val) ? clamp(val, min, max) : min;
+function cleanMoney(value: number): number {
+  return Math.abs(value) < EPSILON ? 0 : value;
 }
 
-const VALID_SCOPES: StressVariablesState['affectedScope'][] = [
-  'all',
-  '2026',
-  '2027',
-  '2028',
-];
-
-/**
- * Normaliza cualquier entrada (controles o parámetros de URL compartidos)
- * a rangos seguros: sin NaN/Infinity, sin recortes negativos ni >100% y
- * sin montos restantes negativos. No altera el modelo dentro de rango.
- */
-function sanitizeStressState(state: StressVariablesState): StressVariablesState {
-  return {
-    ...state,
-    cutPercent: finiteClamp(state.cutPercent, 0, 100),
-    affectedScope: VALID_SCOPES.includes(state.affectedScope)
-      ? state.affectedScope
-      : 'all',
-    disbursementDelayMonths: finiteClamp(state.disbursementDelayMonths, 0, 12),
-    demandOverCapacityPct: finiteClamp(state.demandOverCapacityPct, 0, 100),
-  };
+function emptyEnvelopeRecord(): Record<number, number> {
+  return Object.fromEntries(ENVELOPE_YEARS.map((year) => [year, 0]));
 }
 
-export function runStressSimulation(
-  inputState: StressVariablesState,
-  scenarioId = 'simulador-libre'
-): StressResult {
-  const state = sanitizeStressState(inputState);
-  const scenario = STRESS_SCENARIOS.find((s) => s.id === scenarioId) ?? STRESS_SCENARIOS[7];
+function activityMonths(activity: PoaActivity): number[] {
+  const yearOffset = (activity.year - 2026) * 12;
+  const match = activity.period?.match(/M(\d+)\s*[–-]\s*M(\d+)/);
+  if (!match) return Array.from({ length: 12 }, (_, index) => yearOffset + index);
+  const start = finiteClamp(Number(match[1]) - 1, 0, 11);
+  const end = finiteClamp(Number(match[2]) - 1, start, 11);
+  return Array.from({ length: end - start + 1 }, (_, index) => yearOffset + start + index);
+}
 
-  // 1. Calcular impacto financiero sobre actividades reales del POA
-  const yearCuts: Record<2026 | 2027 | 2028, number> = {
-    2026: state.lostFau2026
-      ? 100
-      : state.affectedScope === 'all' || state.affectedScope === '2026'
-      ? state.cutPercent
-      : 0,
-    2027: state.lostFord2027
-      ? 100
-      : state.affectedScope === 'all' || state.affectedScope === '2027'
-      ? state.cutPercent
-      : 0,
-    2028: state.lostUnvfvt2028
-      ? 100
-      : state.affectedScope === 'all' || state.affectedScope === '2028'
-      ? state.cutPercent
-      : 0,
-  };
-
-  const activityImpacts: ActivityImpactRow[] = [];
-  let plannedTotal = 0;
-  let remainingTotal = 0;
-
-  ([2026, 2027, 2028] as const).forEach((yr) => {
-    const yearInfo = ANNUAL_FUNDING.find((f) => f.year === yr)!;
-    const yearPlanned = yearInfo.amount;
-    const cutPct = yearCuts[yr];
-    let availableBudget = clamp(
-      Math.round(yearPlanned * (1 - finiteClamp(cutPct, 0, 100) / 100)),
-      0,
-      yearPlanned
-    );
-
-    plannedTotal += yearPlanned;
-    remainingTotal += availableBudget;
-
-    // Ordenar por prioridad del Módulo 1 (1 = Inmediata protegida primero, 4 = Condicionada al final)
-    const yearActivities = POA_ACTIVITIES.filter((a) => a.year === yr).sort((a, b) => {
-      if (a.priority !== b.priority) return a.priority - b.priority;
-      return b.amount - a.amount;
-    });
-
-    for (const act of yearActivities) {
-      const allocated = Math.min(act.amount, Math.max(0, availableBudget));
-      availableBudget -= allocated;
-      const shortfall = act.amount - allocated;
-
-      let allocationStatus: ActivityImpactRow['allocationStatus'] = 'Cubierta';
-      if (allocated === 0) {
-        allocationStatus = 'Suspendida / sin fondos';
-      } else if (shortfall > 0) {
-        allocationStatus = 'Recorte parcial';
-      }
-
-      activityImpacts.push({
-        id: act.id,
-        year: act.year,
-        name: act.name,
-        priority: act.priority,
-        plannedAmount: act.amount,
-        remainingAmount: allocated,
-        shortfallAmount: shortfall,
-        allocationStatus,
-      });
-    }
+export function getActivityBaseMonthly(activity: PoaActivity): number[] {
+  const monthly = Array.from({ length: HORIZON_MONTHS }, () => 0);
+  const months = activityMonths(activity);
+  const amount = activity.amount / months.length;
+  months.forEach((month) => {
+    monthly[month] += amount;
   });
+  return monthly;
+}
 
-  // Reordenar para mostrar por año e ID natural en tablas
-  activityImpacts.sort((a, b) => {
-    if (a.year !== b.year) return a.year - b.year;
-    return a.id.localeCompare(b.id);
+const ACTIVITY_BASE_MONTHLY = new Map(
+  POA_ACTIVITIES.map((activity) => [activity.id, getActivityBaseMonthly(activity)]),
+);
+
+const BASE_EXPENSE_BY_ENVELOPE = (() => {
+  const result = new Map<number, number[]>();
+  ENVELOPE_YEARS.forEach((year) => {
+    result.set(year, Array.from({ length: HORIZON_MONTHS }, () => 0));
   });
-
-  const lostTotal = plannedTotal - remainingTotal;
-  const effectiveCutPercent =
-    plannedTotal > 0
-      ? clamp(Math.round((lostTotal / plannedTotal) * 1000) / 10, 0, 100)
-      : 0;
-
-  // 2. Vacantes críticas activas
-  const vacancyMap: { active: boolean; roleId: string }[] = [
-    { active: state.vacantDireccion || state.directorResignation, roleId: 'direccion' },
-    { active: state.vacantCoordinacion, roleId: 'coordinacion' },
-    { active: state.vacantEnlace, roleId: 'enlace' },
-    { active: state.vacantMeal, roleId: 'meal' },
-    { active: state.vacantDatos, roleId: 'datos' },
-    { active: state.vacantQuejas, roleId: 'quejas' },
-  ];
-
-  const vacancyImpacts = vacancyMap
-    .filter((v) => v.active)
-    .map((v) => {
-      const fn = CRITICAL_FUNCTIONS.find((f) => f.id === v.roleId)!;
-      return {
-        role: fn.name,
-        risk: fn.vacancyRisk,
-        alternative: fn.temporaryAlternative,
-      };
+  POA_ACTIVITIES.forEach((activity) => {
+    const monthly = ACTIVITY_BASE_MONTHLY.get(activity.id)!;
+    const envelope = result.get(activity.year)!;
+    monthly.forEach((amount, month) => {
+      envelope[month] += amount;
     });
+  });
+  return result;
+})();
 
-  // 3. Qué se protege, qué se reduce/suspende, qué se aplaza, quién aprueba y plazo de revisión
-  const protectedSet = new Set<string>();
-  const reducedSet = new Set<string>();
-  const deferredSet = new Set<string>();
-  const approversSet = new Set<string>();
-  const mealAlertsSet = new Set<string>();
-  const blockedCondSet = new Set<number>([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+export function sanitizeShock(shock: ShockConfig): ShockConfig {
+  const startMonth = Math.round(finiteClamp(shock.startMonth, 0, HORIZON_MONTHS - 1));
+  const durationMonths = Math.round(finiteClamp(shock.durationMonths, 1, HORIZON_MONTHS));
 
-  // Desbloqueo parcial solo si se activan mitigaciones explícitas
-  if (state.mitInterimFacultiesValidated) {
-    blockedCondSet.delete(1);
-    blockedCondSet.delete(4);
-  }
-  if (state.mitSubstitutesDesignated) blockedCondSet.delete(2);
-  if (state.mitMinimumResourcesConfirmed) blockedCondSet.delete(3);
-  if (state.mitExternalComplaintsApproved) blockedCondSet.delete(5);
-  if (state.mitBaselineAndPilotApproved) {
-    blockedCondSet.delete(6);
-    blockedCondSet.delete(8);
-  }
-  if (state.mitDataProtocolTested) blockedCondSet.delete(7);
-  if (state.mitMinimumResourcesConfirmed && state.mitBaselineAndPilotApproved) {
-    blockedCondSet.delete(9);
-  }
-
-  // Si hay choques activos en ciertas áreas, vuelven a bloquearse aunque hubiera mitigación previa
-  if (state.dataBreachIncident) {
-    blockedCondSet.add(4);
-    blockedCondSet.add(7);
-  }
-  if (state.complaintAgainstDirector || state.collectiveComplaint) {
-    if (!state.mitExternalComplaintsApproved) blockedCondSet.add(5);
-  }
-  if (lostTotal > 0) {
-    blockedCondSet.add(3);
-  }
-
-  let reviewCadence = 'Revisión mensual ordinaria y tras cada incidente (sin línea base operativa).';
-
-  const maxYearCut = Math.max(yearCuts[2026], yearCuts[2027], yearCuts[2028]);
-
-  if (maxYearCut >= 50 || state.temporaryAdmissionPause) {
-    protectedSet.add('Custodia segura de expedientes y datos personales');
-    protectedSet.add('Comunicación mínima con familias de casos activos (nunca en silencio)');
-    protectedSet.add('Atención a incidentes graves y derivación responsable');
-    reducedSet.add('Suspender expansión, nuevos servicios y actividades no esenciales');
-    reducedSet.add('Evaluar pausa ordenada de nuevas admisiones sin capacidad segura');
-    deferredSet.add('Interoperabilidad de sistemas y armonización jurídica (Prioridad 4)');
-    deferredSet.add('Materiales informativos e incidencia no prioritaria (Prioridad 3)');
-    approversSet.add('Consejo: aprueba continuidad parcial, pausa ordenada o transferencia');
-    reviewCadence = 'Revisión inicial en 24 h; decisión formal a 30–90 días.';
-    mealAlertsSet.add('Recorte de recursos');
-    mealAlertsSet.add('Dependencia financiera');
-  } else if (maxYearCut >= 35) {
-    protectedSet.add('Funciones esenciales (comunicación mínima, custodia, incidentes graves)');
-    protectedSet.add('Recepción de casos únicamente dentro de capacidad segura verificada');
-    reducedSet.add('Expansión, automatización no esencial, actividades públicas y nuevos servicios');
-    deferredSet.add('Desarrollo de servicios adicionales sin personal especializado');
-    approversSet.add('Consejo, con plan de contingencia y límites de admisión');
-    reviewCadence = 'Revisión inicial en 24–72 h; revisión mensual del POA ajustado.';
-    mealAlertsSet.add('Recorte de recursos');
-    mealAlertsSet.add('Dependencia financiera');
-  } else if (maxYearCut > 0 || state.disbursementDelayMonths > 0) {
-    protectedSet.add('Comunicación con casos activos y seguimiento prioritario');
-    protectedSet.add('Custodia de datos e incidentes graves');
-    reducedSet.add('Difusión, viajes no esenciales y contactos secundarios');
-    deferredSet.add('Actividades complementarias de Prioridad 3 y 4 hasta confirmar liquidez');
-    approversSet.add('Consejo, a propuesta de Dirección (modificaciones menores: Dirección con reporte)');
-    reviewCadence = 'Revisión mensual con verificación jurídica y de salvaguardas.';
-    if (maxYearCut > 0) mealAlertsSet.add('Recorte de recursos');
-    if (state.disbursementDelayMonths > 0) {
-      mealAlertsSet.add('Retrasos');
-      mealAlertsSet.add('Dependencia financiera');
-    }
-  }
-
-  if (state.directorResignation || state.vacantDireccion) {
-    protectedSet.add('Convocatoria de sesión extraordinaria del Consejo y traspaso seguro de accesos');
-    reducedSet.add('Compromisos nuevos o firma de convenios hasta validar facultades de interinato');
-    approversSet.add('Consejo no implicado designa Dirección interina según estatutos');
-    mealAlertsSet.add('Estabilidad directiva');
-    mealAlertsSet.add('Vacante crítica');
-    reviewCadence = '24 h activar continuidad · 72 h designar interina con límites.';
-  }
-
-  if (
-    state.vacantCoordinacion ||
-    state.vacantEnlace ||
-    state.vacantMeal ||
-    state.vacantDatos ||
-    state.vacantQuejas
-  ) {
-    mealAlertsSet.add('Vacante crítica');
-    protectedSet.add('Seguimiento mínimo de casos activos sin transferir a personal no competente');
-    reducedSet.add('Límite de admisión proporcional a la capacidad real cubierta');
-    approversSet.add('Dirección o Consejo según alcance de la vacante');
-  }
-
-  if (state.undeclaredConflict) {
-    protectedSet.add('Recusación obligatoria de la persona implicada e integridad de registros');
-    reducedSet.add('Participación de la persona señalada en cualquier decisión o investigación');
-    approversSet.add('Consejo no implicado habilita; revisión externa si implica a Dirección o Consejo');
-    mealAlertsSet.add('Conflictos de interés');
-  }
-
-  if (state.complaintAgainstDirector || state.collectiveComplaint) {
-    protectedSet.add('Acceso irrestricto de familias al acompañamiento sin represalias');
-    protectedSet.add('Canal independiente de quejas y evaluación inmediata de seguridad');
-    reducedSet.add('Intervención de personas señaladas en recepción, clasificación o resolución');
-    deferredSet.add('Cierre de expediente hasta contar con evidencia verificable de medidas correctivas');
-    approversSet.add('Consejo no implicado autoriza; ejecuta instancia externa independiente');
-    mealAlertsSet.add('Quejas');
-  }
-
-  if (state.dataBreachIncident) {
-    protectedSet.add('Custodia de expedientes, preservación de registros y protección de personas');
-    reducedSet.add('Suspensión inmediata de transferencias inseguras y restricción de accesos');
-    deferredSet.add('Reanudación operativa (solo con evidencia de causa corregida)');
-    approversSet.add('Dirección (custodia) y Consejo si hay riesgo institucional para reanudar');
-    mealAlertsSet.add('Protección de datos');
-    mealAlertsSet.add('Cumplimiento de protocolos');
-    reviewCadence = 'Continuo e inmediato (24 h); reanudación condicionada a evidencia.';
-  }
-
-  if (state.demandOverCapacityPct > 0) {
-    protectedSet.add('Casos activos ya admitidos y comunicación clara sobre límites de capacidad');
-    reducedSet.add('Nuevas admisiones por encima del umbral seguro (criterio: no recibir sin capacidad)');
-    approversSet.add('Coordinación de casos y Dirección conforme a criterios transparentes');
-    mealAlertsSet.add('Sobrecarga');
-  }
-
-  if (state.referralWithoutAck || state.keyActorUnresponsive || state.actorTrustLoss || state.contactChannelDown) {
-    protectedSet.add('Canales alternos de escalamiento y comunicación honesta de ausencia de avances');
-    reducedSet.add('Derivaciones hacia actores sin canal validado ni protocolo vigente');
-    if (state.referralWithoutAck) mealAlertsSet.add('Acuse de derivaciones');
-    if (state.keyActorUnresponsive) mealAlertsSet.add('Protocolos vigentes');
-    if (state.contactChannelDown) mealAlertsSet.add('Continuidad de comunicación');
-    if (state.actorTrustLoss) mealAlertsSet.add('Continuidad percibida');
-  }
-
-  if (protectedSet.size === 0) {
-    protectedSet.add('Sin choques activos: estado base del tablero 2026–2028.');
-    reducedSet.add('Ninguna reducción simulada activa.');
-    deferredSet.add('Inicio de casos reales pendiente de cumplir las 9 condiciones antes de operar.');
-    approversSet.add('Consejo / Patronato (aprobación inicial pendiente)');
-  }
-
-  // 4. Riesgos residuales agravados
-  const aggravatedResidualRisks = RESIDUAL_RISKS.filter((r) => {
-    if (r.rank === 1 && (state.complaintAgainstDirector || state.collectiveComplaint || state.vacantQuejas) && !state.mitExternalComplaintsApproved) return true;
-    if (r.rank === 2 && (state.dataBreachIncident || state.vacantDatos) && !state.mitDataProtocolTested) return true;
-    if (r.rank === 3 && (lostTotal > 0 || state.disbursementDelayMonths > 2 || state.demandOverCapacityPct >= 30) && !state.mitMinimumResourcesConfirmed) return true;
-    if (r.rank === 4 && (state.directorResignation || state.vacantDireccion || state.undeclaredConflict) && !state.mitInterimFacultiesValidated) return true;
-    if (r.rank === 5 && (state.vacantMeal || state.referralWithoutAck || state.demandOverCapacityPct > 0) && !state.mitBaselineAndPilotApproved) return true;
-    return false;
-  }).map((r) => ({ rank: r.rank, title: r.title, severity: r.severity }));
-
-  // 5. Cálculo transparente de Resiliencia simulada (parte de 29/100 base: 31, 34, 28, 26, 26)
-  const deltasByDim: Record<string, { delta: number; reasons: string[] }> = {
-    flexibilidad: { delta: 0, reasons: [] },
-    poa: { delta: 0, reasons: [] },
-    meal: { delta: 0, reasons: [] },
-    gobernanza: { delta: 0, reasons: [] },
-    crisis: { delta: 0, reasons: [] },
-  };
-
-  const applyDelta = (dim: string, pts: number, reason: string) => {
-    deltasByDim[dim].delta += pts;
-    deltasByDim[dim].reasons.push(`${pts > 0 ? `+${pts}` : pts} pts: ${reason}`);
-  };
-
-  // Choques financieros -> Flexibilidad y POA
-  if (effectiveCutPercent >= 50) {
-    applyDelta('flexibilidad', -14, `Recorte efectivo de ${effectiveCutPercent}% compromete liquidez`);
-    applyDelta('poa', -12, 'Actividades clave del POA quedan sin cobertura');
-  } else if (effectiveCutPercent >= 30) {
-    applyDelta('flexibilidad', -9, `Recorte efectivo de ${effectiveCutPercent}% presiona funciones esenciales`);
-    applyDelta('poa', -8, 'Ajuste severo en cronograma y metas del POA');
-  } else if (effectiveCutPercent > 0) {
-    applyDelta('flexibilidad', -4, `Recorte efectivo de ${effectiveCutPercent}% reduce margen operativo`);
-    applyDelta('poa', -4, 'Requiere reasignación en POA');
-  }
-
-  if (state.disbursementDelayMonths >= 4) {
-    applyDelta('flexibilidad', -5, `Retraso de desembolso de ${state.disbursementDelayMonths} meses`);
-    applyDelta('poa', -4, 'Desfase en periodos relativos M1–M12');
-  } else if (state.disbursementDelayMonths > 0) {
-    applyDelta('flexibilidad', -2, `Retraso de desembolso de ${state.disbursementDelayMonths} mes(es)`);
-  }
-
-  // Choques de personas y gobernanza -> Gobernanza, MEAL, POA, Crisis
-  if (state.directorResignation || state.vacantDireccion) {
-    applyDelta('gobernanza', -9, 'Vacante o renuncia en Dirección ejecutiva');
-    applyDelta('crisis', -4, 'Activa sucesión de emergencia');
-  }
-  if (state.undeclaredConflict) {
-    applyDelta('gobernanza', -6, 'Conflicto de interés no declarado');
-  }
-  if (state.complaintAgainstDirector) {
-    applyDelta('gobernanza', -5, 'Queja contra Dirección requiere instancia externa');
-    applyDelta('crisis', -4, 'Carga de investigación imparcial');
-  }
-  if (state.collectiveComplaint) {
-    applyDelta('crisis', -6, 'Queja colectiva de familias exige respuesta y revisión');
-    applyDelta('meal', -3, 'Cuestionamiento a tiempos y continuidad percibida');
-  }
-  if (state.vacantCoordinacion) {
-    applyDelta('crisis', -5, 'Vacante en Coordinación de casos');
-  }
-  if (state.vacantEnlace) {
-    applyDelta('poa', -4, 'Vacante en Enlace de protocolos');
-  }
-  if (state.vacantMeal) {
-    applyDelta('meal', -7, 'Vacante en función MEAL');
-  }
-  if (state.vacantDatos) {
-    applyDelta('crisis', -6, 'Vacante en Protección de datos');
-  }
-  if (state.vacantQuejas) {
-    applyDelta('gobernanza', -5, 'Sin responsable independiente de quejas');
-  }
-
-  // Operación y datos
-  if (state.dataBreachIncident) {
-    applyDelta('crisis', -10, 'Incidente grave de filtración o acceso indebido a datos');
-    applyDelta('meal', -4, 'Falla crítica de control de protección de datos');
-  }
-  if (state.demandOverCapacityPct >= 50) {
-    applyDelta('poa', -6, `Sobredemanda relativa de ${state.demandOverCapacityPct}%`);
-    applyDelta('crisis', -4, 'Presión sobre capacidad segura de admisión');
-  } else if (state.demandOverCapacityPct > 0) {
-    applyDelta('poa', -3, `Sobredemanda relativa de ${state.demandOverCapacityPct}%`);
-  }
-  if (state.referralWithoutAck) {
-    applyDelta('meal', -4, 'Derivaciones sin acuse de recibo');
-  }
-  if (state.keyActorUnresponsive || state.actorTrustLoss) {
-    applyDelta('poa', -4, 'Falla de respuesta o pérdida de confianza de actores');
-  }
-  if (state.contactChannelDown) {
-    applyDelta('crisis', -4, 'Canal de comunicación con familias interrumpido');
-  }
-  if (state.temporaryAdmissionPause) {
-    applyDelta('poa', -3, 'Pausa temporal de admisiones para proteger casos activos');
-  }
-
-  // Mitigaciones (devuelven puntos en las dimensiones vinculadas)
-  if (state.mitExternalComplaintsApproved) {
-    applyDelta('gobernanza', 4, 'Mitigación: instancia externa de quejas aprobada y financiada');
-    applyDelta('crisis', 4, 'Mitigación: canal independiente probado ante quejas');
-  }
-  if (state.mitDataProtocolTested) {
-    applyDelta('crisis', 4, 'Mitigación: protocolo de protección de datos probado');
-    applyDelta('meal', 3, 'Mitigación: controles verificables de seguridad');
-  }
-  if (state.mitMinimumResourcesConfirmed) {
-    applyDelta('flexibilidad', 5, 'Mitigación: recursos mínimos confirmados para funciones esenciales');
-    applyDelta('poa', 4, 'Mitigación: cobertura mínima asegurada');
-  }
-  if (state.mitInterimFacultiesValidated) {
-    applyDelta('gobernanza', 4, 'Mitigación: facultades de interinidad validadas en estatutos');
-  }
-  if (state.mitBaselineAndPilotApproved) {
-    applyDelta('meal', 4, 'Mitigación: piloto controlado y línea base MEAL aprobados');
-    applyDelta('poa', 3, 'Mitigación: umbrales calibrados con datos de piloto');
-  }
-  if (state.mitSubstitutesDesignated) {
-    applyDelta('gobernanza', 3, 'Mitigación: suplentes designados con límites de acceso');
-    applyDelta('crisis', 3, 'Mitigación: continuidad ante vacantes críticas');
-  }
-
-  const dimensionDeltas: DimensionDelta[] = RESILIENCE_DIMENSIONS.map((dim) => {
-    const info = deltasByDim[dim.id];
-    const simulated = clamp(dim.score + info.delta, 0, 100);
+  if (shock.kind === 'time') {
+    const year = FUNDING_BY_YEAR.has(Number(shock.targetId))
+      ? Number(shock.targetId)
+      : ANNUAL_FUNDING[0].year;
     return {
-      id: dim.id,
-      label: dim.label,
-      baseScore: dim.score,
-      simulatedScore: simulated,
-      delta: simulated - dim.score,
-      reasons: info.reasons,
+      ...shock,
+      operation: 'income-delay',
+      targetId: String(year),
+      unit: 'months',
+      value: Math.round(finiteClamp(shock.value, 0, HORIZON_MONTHS)),
+      startMonth,
+      durationMonths: Math.max(1, Math.round(finiteClamp(shock.value, 0, HORIZON_MONTHS))),
+      permanent: false,
+    };
+  }
+
+  if (shock.kind === 'demand') {
+    return {
+      ...shock,
+      operation: 'demand-increase',
+      targetId: 'demand-direct',
+      unit: 'percent',
+      value: finiteClamp(shock.value, 0, 500),
+      startMonth,
+      durationMonths,
+      permanent: Boolean(shock.permanent),
+    };
+  }
+
+  if (shock.kind === 'expense') {
+    const activity = ACTIVITY_BY_ID.get(shock.targetId) ?? POA_ACTIVITIES[0];
+    const extraordinary = shock.operation === 'extraordinary-expense';
+    return {
+      ...shock,
+      operation: extraordinary ? 'extraordinary-expense' : 'expense-increase',
+      targetId: activity.id,
+      unit: extraordinary ? 'amount' : shock.unit === 'amount' ? 'amount' : 'percent',
+      value:
+        extraordinary || shock.unit === 'amount'
+          ? finiteClamp(shock.value, 0, 10000000)
+          : finiteClamp(shock.value, 0, 500),
+      startMonth,
+      durationMonths: extraordinary ? 1 : durationMonths,
+      permanent: extraordinary ? false : Boolean(shock.permanent),
+    };
+  }
+
+  const year = FUNDING_BY_YEAR.has(Number(shock.targetId))
+    ? Number(shock.targetId)
+    : ANNUAL_FUNDING[0].year;
+  const funding = FUNDING_BY_YEAR.get(year)!;
+  return {
+    ...shock,
+    kind: 'income',
+    operation: 'income-reduction',
+    targetId: String(year),
+    unit: shock.unit === 'amount' ? 'amount' : 'percent',
+    value:
+      shock.unit === 'amount'
+        ? finiteClamp(shock.value, 0, funding.amount)
+        : finiteClamp(shock.value, 0, 100),
+    startMonth,
+    durationMonths,
+    permanent: Boolean(shock.permanent),
+  };
+}
+
+export function sanitizeLever(lever: LeverConfig): LeverConfig {
+  const startMonth = Math.round(finiteClamp(lever.startMonth, 0, HORIZON_MONTHS - 1));
+  if (lever.kind === 'activity-reduction') {
+    const activity = ACTIVITY_BY_ID.get(lever.targetId) ?? POA_ACTIVITIES[0];
+    return {
+      ...lever,
+      targetId: activity.id,
+      enabled: Boolean(lever.enabled),
+      percent: finiteClamp(lever.percent, 0, 100),
+      startMonth,
+    };
+  }
+  return { ...lever, enabled: Boolean(lever.enabled), percent: 0, startMonth };
+}
+
+function shockWindow(shock: ShockConfig): { start: number; end: number; months: number[] } {
+  const start = shock.startMonth;
+  const end = shock.permanent
+    ? HORIZON_MONTHS - 1
+    : Math.min(HORIZON_MONTHS - 1, start + shock.durationMonths - 1);
+  return {
+    start,
+    end,
+    months: Array.from({ length: Math.max(0, end - start + 1) }, (_, index) => start + index),
+  };
+}
+
+function durationLabel(shock: ShockConfig): string {
+  if (shock.operation === 'extraordinary-expense') return 'gasto único';
+  if (shock.operation === 'income-delay') return `retraso de ${shock.value} mes(es)`;
+  if (shock.permanent) return 'permanente hasta Dic 2028';
+  return `${shock.durationMonths} mes(es)`;
+}
+
+export function describeShock(rawShock: ShockConfig): string {
+  const shock = sanitizeShock(rawShock);
+  if (shock.value <= 0) return 'Choque en cero, sin efecto';
+  const from = monthLabel(shock.startMonth);
+  const duration = durationLabel(shock);
+
+  if (shock.kind === 'income') {
+    const funding = FUNDING_BY_YEAR.get(Number(shock.targetId))!;
+    const amount =
+      shock.unit === 'percent'
+        ? `${shock.value}% (${formatMXN((funding.amount * shock.value) / 100)})`
+        : formatMXN(shock.value);
+    return `Retener ${amount} de ${funding.funderShort} desde ${from}, ${duration}`;
+  }
+  if (shock.kind === 'time') {
+    const funding = FUNDING_BY_YEAR.get(Number(shock.targetId))!;
+    return `Retrasar ${shock.value} mes(es) la recepción de ${funding.funderShort}, desde ${from}`;
+  }
+  if (shock.kind === 'demand') {
+    return `Demanda +${shock.value}% en ACT-05, ACT-11 y ACT-16 desde ${from}, ${duration}`;
+  }
+  const activity = ACTIVITY_BY_ID.get(shock.targetId)!;
+  if (shock.operation === 'extraordinary-expense') {
+    return `Gasto extraordinario de ${formatMXN(shock.value)} en ${activity.id} en ${from}`;
+  }
+  const amount = shock.unit === 'percent' ? `+${shock.value}%` : `+${formatMXN(shock.value)} total`;
+  return `Gasto ${amount} en ${activity.id} desde ${from}, ${duration}`;
+}
+
+interface InternalFlow {
+  incomeByEnvelope: Map<number, number[]>;
+  expenseByEnvelope: Map<number, number[]>;
+  unrestrictedIncome: number[];
+  months: Array<{
+    income: number;
+    expense: number;
+    balance: number;
+    deficit: number;
+    unrestrictedBalance: number;
+    envelopeBalances: Record<number, number>;
+    envelopeDeficits: Record<number, number>;
+  }>;
+  summary: FlowSummary;
+  shockImpacts: ShockImpact[];
+  leverImpacts: LeverImpact[];
+  notes: string[];
+  leverReleasedByActivity: Map<string, number>;
+}
+
+function summarize(
+  months: InternalFlow['months'],
+  totalIncome: number,
+  totalExpense: number,
+): FlowSummary {
+  let peakGap = 0;
+  let peakMonthIndex: number | null = null;
+  let criticalMonthIndex: number | null = null;
+  months.forEach((month, index) => {
+    if (month.deficit > EPSILON && criticalMonthIndex === null) criticalMonthIndex = index;
+    if (month.deficit > peakGap + EPSILON) {
+      peakGap = month.deficit;
+      peakMonthIndex = index;
+    }
+  });
+  const closingGap = months[HORIZON_MONTHS - 1]?.deficit ?? 0;
+  const trafficLight: TrafficLight =
+    criticalMonthIndex === null ? 'green' : closingGap <= EPSILON ? 'yellow' : 'red';
+  return {
+    totalIncome: cleanMoney(totalIncome),
+    totalExpense: cleanMoney(totalExpense),
+    closingBalance: cleanMoney(months[HORIZON_MONTHS - 1]?.balance ?? 0),
+    criticalMonthIndex,
+    criticalMonthLabel:
+      criticalMonthIndex === null ? 'Sin mes crítico' : monthLabel(criticalMonthIndex),
+    peakGap: cleanMoney(peakGap),
+    peakMonthIndex,
+    peakMonthLabel: peakMonthIndex === null ? 'Sin brecha' : monthLabel(peakMonthIndex),
+    closingGap: cleanMoney(closingGap),
+    trafficLight,
+  };
+}
+
+function simulateInternal(rawShocks: ShockConfig[], rawLevers: LeverConfig[]): InternalFlow {
+  const shocks = rawShocks.map(sanitizeShock);
+  const levers = rawLevers.map(sanitizeLever);
+  const notes: string[] = [];
+
+  const incomeByEnvelope = new Map<number, number[]>();
+  const expenseByEnvelope = new Map<number, number[]>();
+  ENVELOPE_YEARS.forEach((year) => {
+    incomeByEnvelope.set(year, Array.from({ length: HORIZON_MONTHS }, () => 0));
+    expenseByEnvelope.set(year, [...BASE_EXPENSE_BY_ENVELOPE.get(year)!]);
+  });
+  const unrestrictedIncome = Array.from({ length: HORIZON_MONTHS }, () => 0);
+  const shockMagnitude = new Map<string, number>();
+  const shockNotes = new Map<string, string>();
+
+  // Recepciones base y retrasos. Un retraso cuenta desde el mes posterior
+  // entre la recepción programada y el mes elegido para que empiece.
+  const receiptMonthByYear = new Map<number, number>();
+  ANNUAL_FUNDING.forEach((funding) => {
+    let receiptMonth = (funding.year - 2026) * 12;
+    shocks
+      .filter(
+        (shock) =>
+          shock.kind === 'time' && Number(shock.targetId) === funding.year && shock.value > 0,
+      )
+      .sort((a, b) => a.startMonth - b.startMonth)
+      .forEach((shock) => {
+        receiptMonth = Math.max(receiptMonth, shock.startMonth) + shock.value;
+        shockMagnitude.set(shock.id, shock.value);
+        if (receiptMonth >= HORIZON_MONTHS) {
+          shockNotes.set(
+            shock.id,
+            'La recepción sale del horizonte: no llega dentro de Ene 2026–Dic 2028.',
+          );
+        }
+      });
+    receiptMonthByYear.set(funding.year, receiptMonth);
+    if (receiptMonth < HORIZON_MONTHS) {
+      incomeByEnvelope.get(funding.year)![receiptMonth] += funding.amount;
+    } else if (
+      shocks.some(
+        (shock) =>
+          shock.kind === 'time' && Number(shock.targetId) === funding.year && shock.value > 0,
+      )
+    ) {
+      notes.push(
+        `${funding.funderShort}: la recepción modelada queda fuera del horizonte y no entra en el flujo 2026–2028.`,
+      );
+    }
+  });
+
+  // Reducciones de ingreso: retención durante la ventana y liberación al mes
+  // siguiente si es temporal. La retención acumulada nunca supera el monto
+  // confirmado del financiador.
+  ANNUAL_FUNDING.forEach((funding) => {
+    const receiptMonth = receiptMonthByYear.get(funding.year)!;
+    const reductions = shocks
+      .filter(
+        (shock) =>
+          shock.kind === 'income' && Number(shock.targetId) === funding.year && shock.value > 0,
+      )
+      .map((shock) => {
+        const window = shockWindow(shock);
+        const requested =
+          shock.unit === 'percent' ? (funding.amount * shock.value) / 100 : shock.value;
+        const withholdMonth = Math.max(shock.startMonth, receiptMonth);
+        return { shock, window, requested, withholdMonth };
+      })
+      .filter((item) => {
+        const hasEffect =
+          item.withholdMonth < HORIZON_MONTHS &&
+          (item.shock.permanent || item.withholdMonth <= item.window.end);
+        if (!hasEffect) {
+          shockMagnitude.set(item.shock.id, 0);
+          shockNotes.set(
+            item.shock.id,
+            'Sin efecto en el horizonte: la ventana termina antes de la recepción modelada o esta queda fuera del horizonte.',
+          );
+        }
+        return hasEffect;
+      })
+      .sort((a, b) => a.withholdMonth - b.withholdMonth);
+
+    let currentlyWithheld = 0;
+    const releases = new Map<number, number>();
+    for (let month = 0; month < HORIZON_MONTHS; month += 1) {
+      const released = releases.get(month) ?? 0;
+      if (released > 0) currentlyWithheld = Math.max(0, currentlyWithheld - released);
+      reductions
+        .filter((item) => item.withholdMonth === month)
+        .forEach((item) => {
+          const allowed = Math.min(item.requested, Math.max(0, funding.amount - currentlyWithheld));
+          currentlyWithheld += allowed;
+          incomeByEnvelope.get(funding.year)![month] -= allowed;
+          shockMagnitude.set(item.shock.id, allowed);
+          if (!item.shock.permanent) {
+            const releaseMonth = item.window.end + 1;
+            if (releaseMonth < HORIZON_MONTHS) {
+              incomeByEnvelope.get(funding.year)![releaseMonth] += allowed;
+              releases.set(releaseMonth, (releases.get(releaseMonth) ?? 0) + allowed);
+            } else {
+              shockNotes.set(
+                item.shock.id,
+                'La liberación quedaría después de Dic 2028, fuera del horizonte.',
+              );
+            }
+          }
+          if (allowed + EPSILON < item.requested) {
+            shockNotes.set(
+              item.shock.id,
+              'La retención se limitó para no superar el monto confirmado del financiador.',
+            );
+          }
+        });
+    }
+  });
+
+  // Choques de gasto y demanda: siempre cargan al sobre del año de la actividad.
+  shocks.forEach((shock) => {
+    if (shock.value <= 0 || shock.kind === 'income' || shock.kind === 'time') return;
+    const window = shockWindow(shock);
+    let extraTotal = 0;
+
+    if (shock.kind === 'demand') {
+      DEMAND_ACTIVITY_IDS.forEach((activityId) => {
+        const activity = ACTIVITY_BY_ID.get(activityId)!;
+        const baseMonthly = ACTIVITY_BASE_MONTHLY.get(activityId)!;
+        window.months.forEach((month) => {
+          const extra = (baseMonthly[month] * shock.value) / 100;
+          expenseByEnvelope.get(activity.year)![month] += extra;
+          extraTotal += extra;
+        });
+      });
+    } else {
+      const activity = ACTIVITY_BY_ID.get(shock.targetId)!;
+      const baseMonthly = ACTIVITY_BASE_MONTHLY.get(activity.id)!;
+      if (shock.operation === 'extraordinary-expense') {
+        expenseByEnvelope.get(activity.year)![shock.startMonth] += shock.value;
+        extraTotal = shock.value;
+      } else if (shock.unit === 'percent') {
+        window.months.forEach((month) => {
+          const extra = (baseMonthly[month] * shock.value) / 100;
+          expenseByEnvelope.get(activity.year)![month] += extra;
+          extraTotal += extra;
+        });
+      } else {
+        const monthlyExtra = window.months.length > 0 ? shock.value / window.months.length : 0;
+        window.months.forEach((month) => {
+          expenseByEnvelope.get(activity.year)![month] += monthlyExtra;
+          extraTotal += monthlyExtra;
+        });
+      }
+    }
+    shockMagnitude.set(shock.id, extraTotal);
+    if (extraTotal <= EPSILON) {
+      shockNotes.set(
+        shock.id,
+        'Sin gasto extra en la ventana elegida porque la actividad no tiene gasto base en esos meses.',
+      );
+    }
+  });
+
+  // Palancas. Las de procuración previstas en el plan solo cuentan una vez.
+  const leverImpacts: LeverImpact[] = [];
+  const leverReleasedByActivity = new Map<string, number>();
+  const activityLevers = levers.filter(
+    (lever) => lever.kind === 'activity-reduction' && lever.enabled,
+  );
+  const activityLeverTotals = new Map<
+    string,
+    { amount: number; firstMonthIndex: number | null }
+  >();
+
+  POA_ACTIVITIES.forEach((activity) => {
+    const relevant = activityLevers.filter((lever) => lever.targetId === activity.id);
+    if (relevant.length === 0) return;
+    const baseMonthly = ACTIVITY_BASE_MONTHLY.get(activity.id)!;
+    const remainingFraction = Array.from({ length: HORIZON_MONTHS }, () => 1);
+    relevant.forEach((lever) => {
+      let amount = 0;
+      let firstMonthIndex: number | null = null;
+      for (let month = lever.startMonth; month < HORIZON_MONTHS; month += 1) {
+        const actualFraction = Math.min(lever.percent / 100, remainingFraction[month]);
+        const released = baseMonthly[month] * actualFraction;
+        if (released > EPSILON && firstMonthIndex === null) firstMonthIndex = month;
+        remainingFraction[month] -= actualFraction;
+        expenseByEnvelope.get(activity.year)![month] -= released;
+        amount += released;
+      }
+      activityLeverTotals.set(lever.id, { amount, firstMonthIndex });
+      leverReleasedByActivity.set(
+        activity.id,
+        (leverReleasedByActivity.get(activity.id) ?? 0) + amount,
+      );
+    });
+  });
+
+  const seenProcurement = new Set<string>();
+  levers.forEach((lever) => {
+    if (!lever.enabled) {
+      const activity =
+        lever.kind === 'activity-reduction' ? ACTIVITY_BY_ID.get(lever.targetId)! : null;
+      leverImpacts.push({
+        id: lever.id,
+        kind: lever.kind,
+        active: false,
+        title:
+          lever.kind === 'activity-reduction'
+            ? `${lever.percent >= 100 ? 'Pausar' : 'Reducir'} ${activity!.id} · ${activity!.name}`
+            : lever.kind === 'ford-extension'
+              ? 'Acelerar extensión Ford'
+              : 'Acelerar donantes individuales',
+        amount: 0,
+        firstMonthIndex: null,
+        firstMonthLabel: 'Palanca apagada',
+        cost:
+          lever.kind === 'activity-reduction'
+            ? `Al activarla se ${lever.percent >= 100 ? 'pausa' : `reduce ${lever.percent}%`} ${activity!.id} ${activity!.name} desde ${monthLabel(lever.startMonth)}.`
+            : lever.kind === 'ford-extension'
+              ? 'Previsto en el plan · supuesto a validar: requiere negociación con Ford Foundation y deja de cubrir la brecha 2028 para la que estaba previsto.'
+              : 'Previsto en el plan · supuesto a validar: entrevistas piloto y montos aún sin definir; deja de cubrir parte de la brecha 2028.',
+        note: 'Palanca apagada: no libera ni consigue dinero hasta activarla.',
+      });
+      return;
+    }
+    if (lever.kind === 'activity-reduction') {
+      const activity = ACTIVITY_BY_ID.get(lever.targetId)!;
+      const total = activityLeverTotals.get(lever.id) ?? { amount: 0, firstMonthIndex: null };
+      leverImpacts.push({
+        id: lever.id,
+        kind: lever.kind,
+        active: lever.percent > 0 && total.amount > EPSILON,
+        title: `${lever.percent >= 100 ? 'Pausar' : 'Reducir'} ${activity.id} · ${activity.name}`,
+        amount: cleanMoney(total.amount),
+        firstMonthIndex: total.firstMonthIndex,
+        firstMonthLabel:
+          total.firstMonthIndex === null ? 'Sin liberación' : monthLabel(total.firstMonthIndex),
+        cost: `Se ${lever.percent >= 100 ? 'pausa' : `reduce ${lever.percent}%`} ${activity.id} ${activity.name} (${formatMXN(activity.amount)}${activity.period ? `, ${activity.period} de ${activity.year}` : `, ${activity.year}`}) desde ${monthLabel(lever.startMonth)}.`,
+        note:
+          lever.percent > 0 && total.amount <= EPSILON
+            ? 'No libera dinero desde el mes elegido porque la actividad ya no tiene gasto base restante o ya estaba pausada por otra palanca.'
+            : undefined,
+      });
+      return;
+    }
+
+    if (seenProcurement.has(lever.kind)) {
+      leverImpacts.push({
+        id: lever.id,
+        kind: lever.kind,
+        active: false,
+        title:
+          lever.kind === 'ford-extension'
+            ? 'Acelerar extensión Ford'
+            : 'Acelerar donantes individuales',
+        amount: 0,
+        firstMonthIndex: null,
+        firstMonthLabel: 'No se duplica',
+        cost: 'Esta palanca ya está activa una vez; no se cuenta dos veces el mismo dinero previsto.',
+      });
+      return;
+    }
+    seenProcurement.add(lever.kind);
+
+    if (lever.kind === 'ford-extension') {
+      const arrivalMonth = lever.startMonth + PROCUREMENT_PLAN.fordProcurementMonths;
+      const amount = arrivalMonth < HORIZON_MONTHS ? PROCUREMENT_PLAN.fordExtension : 0;
+      if (arrivalMonth < HORIZON_MONTHS) unrestrictedIncome[arrivalMonth] += amount;
+      leverImpacts.push({
+        id: lever.id,
+        kind: lever.kind,
+        active: amount > 0,
+        title: 'Acelerar extensión Ford',
+        amount,
+        firstMonthIndex: arrivalMonth < HORIZON_MONTHS ? arrivalMonth : null,
+        firstMonthLabel:
+          arrivalMonth < HORIZON_MONTHS ? monthLabel(arrivalMonth) : 'Fuera del horizonte',
+        cost: `Previsto en el plan · supuesto a validar: requiere negociación con Ford Foundation y deja de cubrir la brecha 2028 para la que estaba previsto. Gestión desde ${monthLabel(lever.startMonth)}; procuración supuesta de ${PROCUREMENT_PLAN.fordProcurementMonths} meses.`,
+        note:
+          arrivalMonth >= HORIZON_MONTHS
+            ? 'Con ese mes de arranque, el dinero llegaría después de Dic 2028 y no ayuda dentro del horizonte.'
+            : undefined,
+      });
+      return;
+    }
+
+    const firstArrival = lever.startMonth + PROCUREMENT_PLAN.individualProcurementMonths;
+    const installment = PROCUREMENT_PLAN.individualDonors / PROCUREMENT_PLAN.individualInstallments;
+    let amount = 0;
+    let firstMonthIndex: number | null = null;
+    for (let index = 0; index < PROCUREMENT_PLAN.individualInstallments; index += 1) {
+      const month = firstArrival + index;
+      if (month < HORIZON_MONTHS) {
+        unrestrictedIncome[month] += installment;
+        amount += installment;
+        if (firstMonthIndex === null) firstMonthIndex = month;
+      }
+    }
+    leverImpacts.push({
+      id: lever.id,
+      kind: lever.kind,
+      active: amount > EPSILON,
+      title: 'Acelerar donantes individuales',
+      amount: cleanMoney(amount),
+      firstMonthIndex,
+      firstMonthLabel: firstMonthIndex === null ? 'Fuera del horizonte' : monthLabel(firstMonthIndex),
+      cost: `Previsto en el plan · supuesto a validar: entrevistas piloto y montos aún sin definir; deja de cubrir parte de la brecha 2028. Gestión desde ${monthLabel(lever.startMonth)}; ${PROCUREMENT_PLAN.individualProcurementMonths} meses de procuración y ${PROCUREMENT_PLAN.individualInstallments} mensualidades iguales.`,
+      note:
+        amount + EPSILON < PROCUREMENT_PLAN.individualDonors
+          ? 'Solo entra dentro del horizonte la parte de las mensualidades que cae hasta Dic 2028.'
+          : undefined,
+    });
+  });
+
+  const envelopeBalances = emptyEnvelopeRecord();
+  let unrestrictedBalance = 0;
+  let totalIncome = 0;
+  let totalExpense = 0;
+  const months: InternalFlow['months'] = [];
+
+  for (let month = 0; month < HORIZON_MONTHS; month += 1) {
+    let income = unrestrictedIncome[month];
+    let expense = 0;
+    ENVELOPE_YEARS.forEach((year) => {
+      const envelopeIncome = incomeByEnvelope.get(year)![month];
+      const envelopeExpense = Math.max(0, expenseByEnvelope.get(year)![month]);
+      expenseByEnvelope.get(year)![month] = envelopeExpense;
+      income += envelopeIncome;
+      expense += envelopeExpense;
+      envelopeBalances[year] += envelopeIncome - envelopeExpense;
+    });
+    unrestrictedBalance += unrestrictedIncome[month];
+
+    // El dinero no restringido cubre déficits en orden de sobre más antiguo.
+    ENVELOPE_YEARS.forEach((year) => {
+      if (envelopeBalances[year] < -EPSILON && unrestrictedBalance > EPSILON) {
+        const transfer = Math.min(-envelopeBalances[year], unrestrictedBalance);
+        envelopeBalances[year] += transfer;
+        unrestrictedBalance -= transfer;
+      }
+    });
+
+    const envelopeDeficits = emptyEnvelopeRecord();
+    ENVELOPE_YEARS.forEach((year) => {
+      envelopeDeficits[year] = cleanMoney(Math.max(0, -envelopeBalances[year]));
+      envelopeBalances[year] = cleanMoney(envelopeBalances[year]);
+    });
+    const deficit = Object.values(envelopeDeficits).reduce((sum, value) => sum + value, 0);
+    const balance =
+      Object.values(envelopeBalances).reduce((sum, value) => sum + value, 0) +
+      unrestrictedBalance;
+    totalIncome += income;
+    totalExpense += expense;
+    months.push({
+      income: cleanMoney(income),
+      expense: cleanMoney(expense),
+      balance: cleanMoney(balance),
+      deficit: cleanMoney(deficit),
+      unrestrictedBalance: cleanMoney(unrestrictedBalance),
+      envelopeBalances: { ...envelopeBalances },
+      envelopeDeficits,
+    });
+  }
+
+  const shockImpacts: ShockImpact[] = shocks.map((shock) => {
+    const magnitude = shockMagnitude.get(shock.id) ?? 0;
+    return {
+      id: shock.id,
+      active: shock.value > 0 && magnitude > EPSILON,
+      description: describeShock(shock),
+      magnitude: cleanMoney(magnitude),
+      magnitudeLabel:
+        shock.kind === 'time'
+          ? `${magnitude} mes(es) de retraso`
+          : shock.kind === 'income'
+            ? `${formatMXN(magnitude)} retenido`
+            : `${formatMXN(magnitude)} de gasto extra`,
+      note: shockNotes.get(shock.id),
     };
   });
 
-  const simulatedResilience =
-    dimensionDeltas.length > 0
-      ? clamp(
-          Math.round(
-            dimensionDeltas.reduce((sum, d) => sum + d.simulatedScore, 0) /
-              dimensionDeltas.length
-          ),
-          0,
-          100
-        )
-      : 0;
-
-  const explanationNotes: string[] = [];
-  dimensionDeltas.forEach((d) => {
-    if (d.reasons.length > 0) {
-      explanationNotes.push(`${d.label} (${d.baseScore} → ${d.simulatedScore}): ${d.reasons.join(' · ')}`);
-    }
-  });
-  if (explanationNotes.length === 0) {
-    explanationNotes.push(
-      'Sin choques ni mitigaciones activas: se mantiene el puntaje base oficial de 29/100.'
-    );
-  }
-
-  // Línea de tiempo
-  let timeline: StressTimelineStep[] = scenario.timeline ? [...scenario.timeline] : [];
-  if (timeline.length === 0) {
-    const autoTimeline: StressTimelineStep[] = [];
-    if (state.dataBreachIncident || maxYearCut >= 40 || state.directorResignation) {
-      autoTimeline.push({
-        horizon: '24 h',
-        action: 'Activar plan de continuidad, restringir accesos si aplica y proteger expedientes.',
-      });
-    }
-    if (state.directorResignation || state.complaintAgainstDirector || state.collectiveComplaint) {
-      autoTimeline.push({
-        horizon: '72 h',
-        action: 'Designar interinato con límites y activar revisión independiente sin personas señaladas.',
-      });
-    }
-    if (lostTotal > 0 || state.demandOverCapacityPct > 0) {
-      autoTimeline.push({
-        horizon: '30 días',
-        action: 'Revisar POA según prioridades 1–4 y fijar límites transparentes de admisión.',
-      });
-    }
-    if (maxYearCut >= 50 || (state.directorResignation && state.collectiveComplaint)) {
-      autoTimeline.push({
-        horizon: '90 días',
-        action: 'Consejo decide operación limitada, pausa ordenada o transferencia responsable.',
-      });
-    }
-    timeline = autoTimeline;
-  }
-
-  const isBaselineUnstressed =
-    JSON.stringify(state) === JSON.stringify(DEFAULT_STRESS_STATE);
-
   return {
-    statusLabel: 'Supuesto de estrés',
-    scenarioTitle: scenario.title,
-    isBaselineUnstressed,
-    plannedTotal,
-    remainingTotal,
-    lostTotal,
-    effectiveCutPercent,
-    activityImpacts,
-    financialPreconditionNote: FINANCIAL_STRESS_PRECONDITION,
-    protectedItems: Array.from(protectedSet),
-    reducedOrSuspendedItems: Array.from(reducedSet),
-    deferredItems: Array.from(deferredSet),
-    approvingAuthorities: Array.from(approversSet),
-    reviewCadence,
-    activatedMealAlerts: Array.from(mealAlertsSet),
-    aggravatedResidualRisks,
-    blockedConditionIds: Array.from(blockedCondSet).sort((a, b) => a - b),
-    vacancyImpacts,
-    baseResilience: 29,
-    simulatedResilience,
-    resilienceDisclaimer: `${RESILIENCE_NOTE} Puntaje simulado bajo supuesto de estrés; nunca equivale al puntaje oficial ni a desempeño operativo.`,
-    dimensionDeltas,
-    explanationNotes,
-    timeline,
-    showComplaintProcedure: state.complaintAgainstDirector || state.collectiveComplaint,
-    showCollectiveResponse: state.collectiveComplaint,
+    incomeByEnvelope,
+    expenseByEnvelope,
+    unrestrictedIncome,
+    months,
+    summary: summarize(months, totalIncome, totalExpense),
+    shockImpacts,
+    leverImpacts,
+    notes,
+    leverReleasedByActivity,
   };
 }
 
-export function stateToSearchParams(
-  state: StressVariablesState,
-  scenarioId: string,
-  moduleFilter: string
-): string {
-  const params = new URLSearchParams();
-  if (scenarioId && scenarioId !== 'recorte-20') params.set('escenario', scenarioId);
-  if (moduleFilter && moduleFilter !== 'all') params.set('modulo', moduleFilter);
+export function simulateStress(
+  shocks: ShockConfig[],
+  levers: LeverConfig[],
+): StressSimulationResult {
+  const baselineInternal = simulateInternal([], []);
+  const scenarioInternal = simulateInternal(shocks, levers);
+  const baseline = baselineInternal.summary;
+  const scenario = scenarioInternal.summary;
 
-  (Object.keys(DEFAULT_STRESS_STATE) as (keyof StressVariablesState)[]).forEach((key) => {
-    const val = state[key];
-    const def = DEFAULT_STRESS_STATE[key];
-    if (val !== def) {
-      params.set(key, String(val));
-    }
+  const months: MonthFlow[] = scenarioInternal.months.map((month, monthIndex) => {
+    const base = baselineInternal.months[monthIndex];
+    return {
+      monthIndex,
+      label: monthLabel(monthIndex),
+      shortLabel: monthShortLabel(monthIndex),
+      baseIncome: base.income,
+      baseExpense: base.expense,
+      baseBalance: base.balance,
+      baseDeficit: base.deficit,
+      income: month.income,
+      expense: month.expense,
+      balance: month.balance,
+      deficit: month.deficit,
+      unrestrictedBalance: month.unrestrictedBalance,
+      envelopeBalances: month.envelopeBalances,
+      envelopeDeficits: month.envelopeDeficits,
+    };
   });
-  const str = params.toString();
-  return str ? `?${str}` : '';
-}
 
-export function searchParamsToState(search: string): {
-  state: StressVariablesState;
-  scenarioId: string;
-  moduleFilter: string;
-} {
-  const params = new URLSearchParams(search);
-  const scenarioId = params.get('escenario') || 'choque-cuadruple';
-  const moduleFilter = params.get('modulo') || 'all';
-
-  const preset = STRESS_SCENARIOS.find((s) => s.id === scenarioId);
-  const baseState: StressVariablesState = {
-    ...DEFAULT_STRESS_STATE,
-    ...(preset?.initialState || {}),
-  };
-
-  let hasExplicitVar = false;
-  (Object.keys(DEFAULT_STRESS_STATE) as (keyof StressVariablesState)[]).forEach((key) => {
-    if (!params.has(key)) return;
-    hasExplicitVar = true;
-    const raw = params.get(key)!;
-    const def = DEFAULT_STRESS_STATE[key];
-    if (typeof def === 'boolean') {
-      (baseState as unknown as Record<string, unknown>)[key] = raw === 'true';
-    } else if (typeof def === 'number') {
-      const parsed = Number(raw);
-      if (Number.isFinite(parsed)) {
-        (baseState as unknown as Record<string, unknown>)[key] = parsed;
+  const envelopes: EnvelopeSummary[] = ANNUAL_FUNDING.map((funding) => {
+    const baseIncome = baselineInternal.incomeByEnvelope
+      .get(funding.year)!
+      .reduce((sum, value) => sum + value, 0);
+    const scenarioIncome = scenarioInternal.incomeByEnvelope
+      .get(funding.year)!
+      .reduce((sum, value) => sum + value, 0);
+    const baseExpense = baselineInternal.expenseByEnvelope
+      .get(funding.year)!
+      .reduce((sum, value) => sum + value, 0);
+    const scenarioExpense = scenarioInternal.expenseByEnvelope
+      .get(funding.year)!
+      .reduce((sum, value) => sum + value, 0);
+    let peakDeficit = 0;
+    let criticalMonthIndex: number | null = null;
+    months.forEach((month) => {
+      const deficit = month.envelopeDeficits[funding.year] ?? 0;
+      if (deficit > EPSILON && criticalMonthIndex === null) {
+        criticalMonthIndex = month.monthIndex;
       }
-    } else {
-      (baseState as unknown as Record<string, unknown>)[key] = raw;
-    }
+      peakDeficit = Math.max(peakDeficit, deficit);
+    });
+    return {
+      year: funding.year,
+      funder: funding.funder,
+      funderShort: funding.funderShort,
+      confirmed: funding.amount,
+      receivedToday: funding.received,
+      baseIncome: cleanMoney(baseIncome),
+      scenarioIncome: cleanMoney(scenarioIncome),
+      baseExpense: cleanMoney(baseExpense),
+      scenarioExpense: cleanMoney(scenarioExpense),
+      closingBalance: months[HORIZON_MONTHS - 1].envelopeBalances[funding.year] ?? 0,
+      peakDeficit: cleanMoney(peakDeficit),
+      criticalMonthIndex,
+      criticalMonthLabel:
+        criticalMonthIndex === null ? 'Sin mes crítico' : monthLabel(criticalMonthIndex),
+    };
   });
 
-  // Si no hay escenario en URL pero sí modulo, abrir simulador libre o recorte-20 filtrado
-  const resolvedScenario = params.has('escenario')
-    ? scenarioId
-    : hasExplicitVar
-    ? 'simulador-libre'
-    : 'choque-cuadruple';
+  const affected = new Set<number>();
+  if (scenario.peakMonthIndex !== null) {
+    const peakMonth = months[scenario.peakMonthIndex];
+    ENVELOPE_YEARS.forEach((year) => {
+      if ((peakMonth.envelopeDeficits[year] ?? 0) > EPSILON) affected.add(year);
+    });
+  }
+  const closingMonth = months[HORIZON_MONTHS - 1];
+  ENVELOPE_YEARS.forEach((year) => {
+    if ((closingMonth.envelopeDeficits[year] ?? 0) > EPSILON) affected.add(year);
+  });
+  const affectedEnvelopeYears = [...affected].sort((a, b) => a - b);
+  const timingOnly = scenario.peakGap > EPSILON && scenario.closingGap <= EPSILON;
+  const cutTarget = timingOnly ? 0 : scenario.peakGap;
+  const cuts: CutRecommendation[] = [];
+  let accumulated = 0;
+
+  if (cutTarget > EPSILON) {
+    const candidates = POA_ACTIVITIES.filter((activity) =>
+      affectedEnvelopeYears.includes(activity.year),
+    )
+      .map((activity) => {
+        const released = scenarioInternal.leverReleasedByActivity.get(activity.id) ?? 0;
+        return {
+          activity,
+          remainingAmount: Math.max(0, activity.amount - released),
+        };
+      })
+      .filter((candidate) => candidate.remainingAmount > EPSILON)
+      .sort((a, b) => {
+        if (b.activity.priority !== a.activity.priority) {
+          return b.activity.priority - a.activity.priority;
+        }
+        if (Math.abs(b.remainingAmount - a.remainingAmount) > EPSILON) {
+          return b.remainingAmount - a.remainingAmount;
+        }
+        return a.activity.id.localeCompare(b.activity.id);
+      });
+
+    candidates.forEach(({ activity, remainingAmount }) => {
+      if (accumulated >= cutTarget - EPSILON) return;
+      const cutAmount = Math.min(remainingAmount, cutTarget - accumulated);
+      accumulated += cutAmount;
+      cuts.push({
+        activityId: activity.id,
+        activityName: activity.name,
+        year: activity.year,
+        priority: activity.priority,
+        originalAmount: activity.amount,
+        remainingAmount: cleanMoney(remainingAmount),
+        cutAmount: cleanMoney(cutAmount),
+        cutPercentOfActivity: (cutAmount / activity.amount) * 100,
+        accumulated: cleanMoney(accumulated),
+        status: cutAmount >= remainingAmount - EPSILON ? 'sin financiamiento' : 'reducida',
+      });
+    });
+  }
 
   return {
-    state: sanitizeStressState(baseState),
-    scenarioId: resolvedScenario,
-    moduleFilter: ['all', 'm1', 'm2', 'm3', 'm4'].includes(moduleFilter)
-      ? moduleFilter
-      : 'all',
+    months,
+    baseline,
+    scenario,
+    envelopes,
+    affectedEnvelopeYears,
+    cuts,
+    cutTarget: cleanMoney(cutTarget),
+    uncoveredGap: cleanMoney(Math.max(0, cutTarget - accumulated)),
+    timingOnly,
+    shockImpacts: scenarioInternal.shockImpacts,
+    leverImpacts: scenarioInternal.leverImpacts,
+    notes: scenarioInternal.notes,
   };
 }
+
+/** Alias descriptivo para importar el motor desde pruebas o la consola. */
+export const runConfigurableStressSimulation = simulateStress;

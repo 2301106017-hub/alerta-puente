@@ -1,154 +1,136 @@
-import { StatusTag } from '../data/alertaPuente';
+export type ShockKind = 'income' | 'expense' | 'time' | 'demand';
 
-export type ModuleId = 'm1' | 'm2' | 'm3' | 'm4';
+export type ShockOperation =
+  | 'income-reduction'
+  | 'expense-increase'
+  | 'extraordinary-expense'
+  | 'income-delay'
+  | 'demand-increase';
 
-export type VariableControlType = 'slider' | 'toggle' | 'select';
+export type ShockUnit = 'percent' | 'amount' | 'months';
 
-export interface StressVariableOption {
-  value: string;
-  label: string;
-}
-
-export interface StressVariable {
-  key: keyof StressVariablesState;
-  label: string;
-  description: string;
-  type: VariableControlType;
-  moduleId: ModuleId;
-  min?: number;
-  max?: number;
-  step?: number;
-  unit?: string;
-  options?: StressVariableOption[];
-}
-
-export interface StressModule {
-  id: ModuleId;
-  code: string;
-  title: string;
-  subtitle: string;
-  variables: StressVariable[];
-}
-
-export interface StressVariablesState {
-  // Finanzas (M2, M3)
-  cutPercent: number; // 0 - 80
-  affectedScope: 'all' | '2026' | '2027' | '2028';
-  disbursementDelayMonths: number; // 0 - 12
-  lostFau2026: boolean;
-  lostFord2027: boolean;
-  lostUnvfvt2028: boolean;
-
-  // Personas y gobernanza (M2, M4)
-  vacantDireccion: boolean;
-  vacantCoordinacion: boolean;
-  vacantEnlace: boolean;
-  vacantMeal: boolean;
-  vacantDatos: boolean;
-  vacantQuejas: boolean;
-  directorResignation: boolean;
-  undeclaredConflict: boolean;
-  complaintAgainstDirector: boolean;
-  collectiveComplaint: boolean;
-
-  // Operación (M1, M3)
-  demandOverCapacityPct: number; // 0 - 100 relative %
-  referralWithoutAck: boolean;
-  keyActorUnresponsive: boolean;
-  contactChannelDown: boolean;
-
-  // Datos y confianza (M1, M2, M4)
-  dataBreachIncident: boolean;
-  actorTrustLoss: boolean;
-  temporaryAdmissionPause: boolean;
-
-  // Mitigaciones (condiciones de cierre / riesgos residuales)
-  mitExternalComplaintsApproved: boolean;
-  mitDataProtocolTested: boolean;
-  mitMinimumResourcesConfirmed: boolean;
-  mitInterimFacultiesValidated: boolean;
-  mitBaselineAndPilotApproved: boolean;
-  mitSubstitutesDesignated: boolean;
-}
-
-export interface StressTimelineStep {
-  horizon: string;
-  action: string;
-}
-
-export interface StressScenario {
+export interface ShockConfig {
   id: string;
-  title: string;
+  kind: ShockKind;
+  operation: ShockOperation;
+  /** Año del financiador como texto, id de actividad o "demand-direct". */
+  targetId: string;
+  value: number;
+  unit: ShockUnit;
+  /** Mes 0 = Ene 2026; mes 35 = Dic 2028. */
+  startMonth: number;
+  durationMonths: number;
+  permanent: boolean;
+}
+
+export type LeverKind = 'activity-reduction' | 'ford-extension' | 'individual-donors';
+
+export interface LeverConfig {
+  id: string;
+  kind: LeverKind;
+  enabled: boolean;
+  /** Solo para activity-reduction. */
+  targetId: string;
+  /** Solo para activity-reduction: 0–100. */
+  percent: number;
+  /** Mes en que empieza la reducción o la gestión de procuración. */
+  startMonth: number;
+}
+
+export type TrafficLight = 'green' | 'yellow' | 'red';
+
+export interface MonthFlow {
+  monthIndex: number;
+  label: string;
   shortLabel: string;
-  description: string;
-  moduleIds: ModuleId[];
-  initialState: Partial<StressVariablesState>;
-  timeline?: StressTimelineStep[];
-  featuredVacancySelector?: boolean;
+  baseIncome: number;
+  baseExpense: number;
+  baseBalance: number;
+  baseDeficit: number;
+  income: number;
+  expense: number;
+  balance: number;
+  deficit: number;
+  unrestrictedBalance: number;
+  envelopeBalances: Record<number, number>;
+  envelopeDeficits: Record<number, number>;
 }
 
-export interface StressMitigationOption {
-  key: keyof StressVariablesState;
-  label: string;
-  closureReference: string;
-  restoredPointsNote: string;
+export interface FlowSummary {
+  totalIncome: number;
+  totalExpense: number;
+  closingBalance: number;
+  criticalMonthIndex: number | null;
+  criticalMonthLabel: string;
+  peakGap: number;
+  peakMonthIndex: number | null;
+  peakMonthLabel: string;
+  closingGap: number;
+  trafficLight: TrafficLight;
 }
 
-export interface ActivityImpactRow {
-  id: string;
-  year: 2026 | 2027 | 2028;
-  name: string;
-  priority: 1 | 2 | 3 | 4;
-  plannedAmount: number;
+export interface EnvelopeSummary {
+  year: number;
+  funder: string;
+  funderShort: string;
+  confirmed: number;
+  receivedToday: number;
+  baseIncome: number;
+  scenarioIncome: number;
+  baseExpense: number;
+  scenarioExpense: number;
+  closingBalance: number;
+  peakDeficit: number;
+  criticalMonthIndex: number | null;
+  criticalMonthLabel: string;
+}
+
+export interface CutRecommendation {
+  activityId: string;
+  activityName: string;
+  year: number;
+  priority: number;
+  originalAmount: number;
   remainingAmount: number;
-  shortfallAmount: number;
-  allocationStatus: 'Cubierta' | 'Recorte parcial' | 'Suspendida / sin fondos';
+  cutAmount: number;
+  cutPercentOfActivity: number;
+  accumulated: number;
+  status: 'sin financiamiento' | 'reducida';
 }
 
-export interface DimensionDelta {
+export interface ShockImpact {
   id: string;
-  label: string;
-  baseScore: number;
-  simulatedScore: number;
-  delta: number;
-  reasons: string[];
+  active: boolean;
+  description: string;
+  /** Monto retenido, gasto extra o meses de retraso según la operación. */
+  magnitude: number;
+  magnitudeLabel: string;
+  note?: string;
 }
 
-export interface StressResult {
-  statusLabel: StatusTag;
-  scenarioTitle: string;
-  isBaselineUnstressed: boolean;
+export interface LeverImpact {
+  id: string;
+  kind: LeverKind;
+  active: boolean;
+  title: string;
+  amount: number;
+  firstMonthIndex: number | null;
+  firstMonthLabel: string;
+  cost: string;
+  note?: string;
+}
 
-  // Finanzas
-  plannedTotal: number;
-  remainingTotal: number;
-  lostTotal: number;
-  effectiveCutPercent: number;
-  activityImpacts: ActivityImpactRow[];
-  financialPreconditionNote: string;
-
-  // Decisiones y efectos institucionales
-  protectedItems: string[];
-  reducedOrSuspendedItems: string[];
-  deferredItems: string[];
-  approvingAuthorities: string[];
-  reviewCadence: string;
-
-  // Alertas, riesgos y condiciones
-  activatedMealAlerts: string[];
-  aggravatedResidualRisks: { rank: number; title: string; severity: string }[];
-  blockedConditionIds: number[];
-  vacancyImpacts: { role: string; risk: string; alternative: string }[];
-
-  // Resiliencia simulada
-  baseResilience: number;
-  simulatedResilience: number;
-  resilienceDisclaimer: string;
-  dimensionDeltas: DimensionDelta[];
-  explanationNotes: string[];
-
-  // Línea de tiempo y notas especiales
-  timeline: StressTimelineStep[];
-  showComplaintProcedure: boolean;
-  showCollectiveResponse: boolean;
+export interface StressSimulationResult {
+  months: MonthFlow[];
+  baseline: FlowSummary;
+  scenario: FlowSummary;
+  envelopes: EnvelopeSummary[];
+  affectedEnvelopeYears: number[];
+  cuts: CutRecommendation[];
+  cutTarget: number;
+  uncoveredGap: number;
+  timingOnly: boolean;
+  shockImpacts: ShockImpact[];
+  leverImpacts: LeverImpact[];
+  notes: string[];
 }
