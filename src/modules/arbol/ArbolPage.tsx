@@ -10,11 +10,14 @@ import {
   ReferenceLine,
   Cell,
 } from 'recharts';
-import { ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { AppRoute } from '../../routes';
 import {
   CUT_CRITERIA,
   PRIORITY_MATRIX,
+  PROBLEM_TREE_NODES,
+  ProblemNode,
+  ProblemTreeLevel,
   SOLUTION_TREE_LIMIT,
   SOLUTION_TREE_NODES,
   SolutionNode,
@@ -36,9 +39,18 @@ const LEVELS_ORDER: TreeLevel[] = [
   'Condiciones externas',
 ];
 
+const PROBLEM_LEVELS_ORDER: ProblemTreeLevel[] = [
+  'Efectos',
+  'Problema central',
+  'Causas',
+];
+
 export const ArbolPage: React.FC<ArbolPageProps> = ({ onNavigate }) => {
   const [selectedNode, setSelectedNode] = useState<SolutionNode>(
     SOLUTION_TREE_NODES.find((n) => n.id === 'obj-central') || SOLUTION_TREE_NODES[0]
+  );
+  const [selectedProblemNode, setSelectedProblemNode] = useState<ProblemNode>(
+    PROBLEM_TREE_NODES.find((n) => n.id === 'pc-1') || PROBLEM_TREE_NODES[0]
   );
 
   const scatterData = PRIORITY_MATRIX.map((p) => ({
@@ -62,14 +74,14 @@ export const ArbolPage: React.FC<ArbolPageProps> = ({ onNavigate }) => {
       <header className="border-b border-slate-200 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="font-mono text-xs font-semibold text-[#006B6B] mb-1">
-            MÓDULO 1 · ÁRBOL DE SOLUCIONES
+            MÓDULO 1 · ÁRBOL DE PROBLEMAS Y SOLUCIONES
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">
-            1.1 Árbol de soluciones y 1.2 Priorización
-            <SourceSuperscript sources={[1]} onNavigate={onNavigate} />
+            1.1 Árbol de problemas y de soluciones y 1.2 Priorización
+            <SourceSuperscript sources={[1, 2]} onNavigate={onNavigate} />
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            Lectura de abajo hacia arriba: condiciones → medios → objetivo → fines. Expresa una situación deseada, no resultados alcanzados.
+            Primero el diagnóstico y luego el volteo a soluciones. El árbol de problemas se lee de arriba hacia abajo: efectos → problema central → causas. El de soluciones, de abajo hacia arriba: condiciones → medios → objetivo → fines; expresa una situación deseada, no resultados alcanzados.
           </p>
         </div>
         <StatusBadge status="Base documental" />
@@ -80,6 +92,142 @@ export const ArbolPage: React.FC<ArbolPageProps> = ({ onNavigate }) => {
         <span className="font-semibold">Límite del mecanismo: </span>
         {SOLUTION_TREE_LIMIT}
         <SourceSuperscript sources={[1]} onNavigate={onNavigate} />
+      </div>
+
+      {/* Árbol de problemas: efectos → problema central → causas */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="font-display text-xl font-bold text-[#0F172A]">
+            Árbol de problemas
+            <SourceSuperscript sources={[2]} onNavigate={onNavigate} />
+          </h2>
+          <p className="text-xs text-slate-600">
+            Las raíces son las causas, el tronco el problema central y la copa los efectos. Si solo se atacan los efectos, el problema vuelve.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-8 space-y-3">
+            {PROBLEM_LEVELS_ORDER.map((level, levelIdx) => {
+              const nodes = PROBLEM_TREE_NODES.filter((n) => n.level === level);
+              const isCentral = level === 'Problema central';
+              const isEfectos = level === 'Efectos';
+
+              return (
+                <React.Fragment key={level}>
+                  <div className="bg-white border border-slate-200 p-4">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <span className="font-mono text-xs font-semibold text-slate-600">
+                        {level}
+                        {isEfectos ? ' · la copa' : isCentral ? ' · el tronco' : ' · las raíces'}
+                      </span>
+                      <span className="text-[11px] text-slate-500">
+                        Haz clic en un nodo para inspeccionar por qué importa
+                      </span>
+                    </div>
+
+                    <div
+                      className={`grid gap-3 ${
+                        nodes.length === 1
+                          ? 'grid-cols-1'
+                          : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
+                      }`}
+                    >
+                      {nodes.map((node) => {
+                        const isSelected = selectedProblemNode.id === node.id;
+                        return (
+                          <button
+                            key={node.id}
+                            type="button"
+                            onClick={() => setSelectedProblemNode(node)}
+                            className={`text-left p-3 border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#94231B] ${
+                              isCentral
+                                ? isSelected
+                                  ? 'bg-[#94231B] text-white border-[#94231B] ring-2 ring-[#D99B26]'
+                                  : 'bg-[#94231B] text-white border-[#94231B] hover:bg-[#7C1D16]'
+                                : isEfectos
+                                ? isSelected
+                                  ? 'bg-[#B8332A] text-white border-[#B8332A] ring-2 ring-[#94231B]'
+                                  : 'bg-[#FCECEB] text-[#0F172A] border-[#E5ACA8] hover:bg-[#F8D9D7]'
+                                : isSelected
+                                ? 'bg-[#FDF6E4] text-[#0F172A] border-[#D99B26] ring-1 ring-[#D99B26]'
+                                : 'bg-slate-50 text-[#0F172A] border-slate-200 hover:border-[#D99B26]'
+                            }`}
+                          >
+                            <div className="text-sm font-semibold leading-snug">
+                              {node.title}
+                            </div>
+                            <div
+                              className={`text-xs mt-1 leading-snug ${
+                                isCentral || (isEfectos && isSelected)
+                                  ? 'text-red-100'
+                                  : 'text-slate-600'
+                              }`}
+                            >
+                              {node.description}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {levelIdx < PROBLEM_LEVELS_ORDER.length - 1 && (
+                    <div className="flex justify-center text-[#B8332A]" aria-hidden="true">
+                      <ArrowDown className="w-5 h-5" />
+                    </div>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          {/* Panel lateral de detalle del nodo del problema */}
+          <aside
+            aria-label="Detalle del nodo del árbol de problemas seleccionado"
+            className="lg:col-span-4 bg-white border border-slate-200 border-t-2 border-t-[#94231B] p-5 lg:sticky lg:top-24"
+          >
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-mono text-xs font-semibold text-slate-500">
+                {selectedProblemNode.level}
+              </span>
+              <StatusBadge status={selectedProblemNode.status} compact />
+            </div>
+            <h3 className="font-display text-lg font-bold text-[#0F172A]">
+              {selectedProblemNode.title}
+              <SourceSuperscript sources={selectedProblemNode.sources} onNavigate={onNavigate} />
+            </h3>
+            <p className="mt-2 text-sm text-slate-700 leading-relaxed">
+              {selectedProblemNode.description}
+            </p>
+
+            <div className="mt-4 pt-4 border-t border-slate-200">
+              <h4 className="text-xs font-semibold text-[#94231B] mb-1">
+                ¿Por qué importa?
+              </h4>
+              <p className="text-sm text-slate-800 leading-relaxed bg-[#FCECEB] border border-[#E5ACA8] p-3">
+                {selectedProblemNode.whyItMatters}
+              </p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      {/* El volteo: del árbol de problemas al de soluciones */}
+      <div className="bg-[#0D2B4E] text-white p-4 text-sm">
+        <span className="font-semibold">El volteo: </span>
+        cada causa se convierte en un medio y cada efecto en un fin. El diagnóstico mostró que el problema no era la falta de actores, era la falta de conexión entre ellos; de ahí nace el árbol de soluciones.
+      </div>
+
+      {/* Árbol de soluciones */}
+      <div>
+        <h2 className="font-display text-xl font-bold text-[#0F172A]">
+          Árbol de soluciones
+          <SourceSuperscript sources={[1]} onNavigate={onNavigate} />
+        </h2>
+        <p className="text-xs text-slate-600">
+          El mismo árbol, volteado a positivo: las causas se vuelven medios y los efectos, fines.
+        </p>
       </div>
 
       {/* Diagrama interactivo de árbol + panel lateral */}
@@ -309,8 +457,8 @@ export const ArbolPage: React.FC<ArbolPageProps> = ({ onNavigate }) => {
       </section>
 
       <SectionFooter
-        sources={[1, 8, 9]}
-        sourceLabel="ALERTA PUENTE, Segundo Avance, 1.1 y 1.2 (2026)"
+        sources={[1, 2, 8, 9]}
+        sourceLabel="ALERTA PUENTE, diagnóstico del Primer Avance y Segundo Avance, 1.1 y 1.2 (2026)"
         moduleId="m1"
         onNavigate={onNavigate}
       />

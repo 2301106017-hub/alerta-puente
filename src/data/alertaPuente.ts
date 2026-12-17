@@ -123,7 +123,7 @@ export const PROJECT_META = {
   name: 'ALERTA PUENTE',
   reportTitle: 'Del problema a la solución',
   reportSubtitle:
-    'Árbol de soluciones, planeación estratégica, planeación operativa anual y gobernanza',
+    'Árbol de problemas y soluciones, planeación estratégica, planeación operativa anual y gobernanza',
   tagline:
     'Mecanismo de articulación transfronteriza para la búsqueda, identificación y acompañamiento de familias de personas migrantes desaparecidas.',
   preliminaryVerdict:
@@ -210,7 +210,7 @@ export const SECONDARY_COVER_FACTS: CoverMetric[] = [
     label: 'Partes del informe',
     value: '4 módulos',
     numericValue: 4,
-    note: 'Árbol de soluciones, Planeación estratégica, POA y Gobernanza.',
+    note: 'Árbol de problemas y soluciones, Planeación estratégica, POA y Gobernanza.',
     status: 'Base documental',
     sources: [1],
   },
@@ -514,6 +514,122 @@ export const SOLUTION_TREE_NODES: SolutionNode[] = [
 
 export const SOLUTION_TREE_LIMIT =
   'No promete localizar personas ni sustituir a instituciones de búsqueda, identificación forense, autoridades u organizaciones especializadas.';
+
+// Árbol de problemas: el diagnóstico que el árbol de soluciones voltea a positivo.
+// Se lee de arriba hacia abajo: efectos (copa) → problema central (tronco) → causas (raíces).
+export type ProblemTreeLevel = 'Efectos' | 'Problema central' | 'Causas';
+
+export interface ProblemNode {
+  id: string;
+  level: ProblemTreeLevel;
+  title: string;
+  description: string;
+  whyItMatters: string;
+  status: StatusTag;
+  sources: number[];
+}
+
+export const PROBLEM_TREE_NODES: ProblemNode[] = [
+  {
+    id: 'ef-1',
+    level: 'Efectos',
+    title: 'La familia articula sola su caso',
+    description:
+      'La familia se convierte en la única coordinadora de su búsqueda entre instituciones y países.',
+    whyItMatters:
+      'El avance del caso depende de los recursos, contactos y conocimiento institucional de la familia, no de un mecanismo.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ef-2',
+    level: 'Efectos',
+    title: 'Repetición de trámites y revictimización',
+    description:
+      'Las familias repiten su historia y su documentación ante múltiples ventanillas de autoridades parecidas.',
+    whyItMatters:
+      'Cada repetición desgasta a la familia y la expone de nuevo al hecho; es revictimización institucional.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ef-3',
+    level: 'Efectos',
+    title: 'Casos que se pierden sin trazabilidad',
+    description:
+      'Nadie puede decir qué actor recibió el caso ni cuál es la siguiente acción; el caso se pierde entre instituciones.',
+    whyItMatters:
+      'Sin registro verificable ni acuse de recibo, no hay seguimiento posible ni rendición de cuentas a la familia.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ef-4',
+    level: 'Efectos',
+    title: 'Búsqueda tardía y esfuerzo duplicado',
+    description:
+      'La búsqueda empieza tarde y dos actores pueden buscar lo mismo sin saberlo, duplicando información y esfuerzo.',
+    whyItMatters:
+      'Las primeras horas son las más importantes en una desaparición; la fragmentación las consume en trámites.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'pc-1',
+    level: 'Problema central',
+    title: 'Fragmentación de la información, los procedimientos y los actores tras una desaparición',
+    description:
+      'El problema atacable no es la desaparición misma, sino lo que pasa después: la información y los trámites quedan repartidos entre instituciones y países.',
+    whyItMatters:
+      'Si solo se atacan los efectos, el problema vuelve. El árbol obliga a definir el problema que sí se puede transformar: la falta de articulación.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ca-1',
+    level: 'Causas',
+    title: 'Registros dispersos y no interoperables',
+    description:
+      'Cada institución y país guarda su información por separado; los registros no se comunican entre sí.',
+    whyItMatters:
+      'La familia empieza de cero en cada puerta porque lo que sabe una institución no lo sabe la otra.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ca-2',
+    level: 'Causas',
+    title: 'Mandatos y procedimientos distintos, sin protocolo común de derivación',
+    description:
+      'Cada actor trabaja con su propio procedimiento y marco legal; no hay una ruta acordada para pasar el caso de uno a otro.',
+    whyItMatters:
+      'Las derivaciones quedan sujetas a contactos informales, sin obligación de acuse ni de respuesta.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ca-3',
+    level: 'Causas',
+    title: 'Familias sin recursos, contactos ni conocimiento institucional',
+    description:
+      'Las familias con menos recursos no pueden viajar, no conocen los trámites y no saben a qué puerta tocar en otro país.',
+    whyItMatters:
+      'Quienes menos tienen quedan en desventaja justo cuando más necesitan que el sistema funcione.',
+    status: 'Base documental',
+    sources: [2],
+  },
+  {
+    id: 'ca-4',
+    level: 'Causas',
+    title: 'Actores existentes no articulados; nadie da seguimiento continuo',
+    description:
+      'OIM, CICR, comisiones de búsqueda, Comisión Forense, albergues y comités de familias existen, pero no están conectados entre sí.',
+    whyItMatters:
+      'El problema no es la falta de actores, es la falta de conexión entre ellos: nadie acompaña a la familia entre mandatos.',
+    status: 'Base documental',
+    sources: [2],
+  },
+];
 
 export interface PrioritySolution {
   priority: 1 | 2 | 3 | 4;

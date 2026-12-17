@@ -45,7 +45,7 @@ const MODULE_SHORTCUTS: {
   {
     route: '/arbol',
     kicker: 'Parte 1',
-    title: 'Árbol de soluciones',
+    title: 'Árbol de problemas y soluciones',
     metric: '4 prioridades · 5 criterios',
     status: 'Base documental',
     summary: 'Condiciones externas, medios, objetivo central, fines y límites del mecanismo.',
