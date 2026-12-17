@@ -102,33 +102,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
   return (
     <div className="space-y-8">
-      {/* Encabezado editorial estilo informe Heritage / ODS 2025 */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081F3A] via-[#0D2B4E] to-[#006B6B] text-white p-5 sm:p-8 border border-[#0A3558] shadow-xl shadow-[#0D2B4E]/20">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#D99B26]/20 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-40 h-64 w-64 rounded-full bg-[#2DD4BF]/15 blur-3xl" />
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D99B26] via-[#E8C87A] to-[#2DD4BF]" />
-        <div className="relative max-w-4xl">
-          <p className="font-mono text-xs tracking-wider text-[#E8C87A] mb-2">
-            ALERTA PUENTE · SEGUNDO INFORME · 2026
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
-            {PROJECT_META.reportTitle}
-          </h1>
-          <p className="mt-2 text-base sm:text-lg text-slate-200 font-medium">
-            {PROJECT_META.reportSubtitle}
-          </p>
-          <p className="mt-4 text-sm sm:text-base text-slate-300 leading-relaxed max-w-3xl">
-            {PROJECT_META.tagline}
-            <SourceSuperscript sources={[1]} onNavigate={onNavigate} />
-          </p>
-        </div>
-
-      </section>
-
       {/* Qué es y lo principal */}
       <section aria-label="Qué es ALERTA PUENTE y lo principal" className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-sm shadow-slate-900/5">
         <div className="max-w-3xl">
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">Qué es ALERTA PUENTE</h2>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0F172A]">Qué es ALERTA PUENTE</h1>
           <p className="mt-2 text-sm sm:text-base text-slate-700 leading-relaxed">
             Un <strong>mecanismo de articulación transfronteriza</strong>: la capa de coordinación entre las familias de personas migrantes desaparecidas y las instituciones que ya existen. Recibe a la familia, deriva su caso con consentimiento informado al actor que corresponda y le da seguimiento continuo, para que la familia deje de ser la única que coordina su caso entre países e instituciones.
             <SourceSuperscript sources={[1, 2]} onNavigate={onNavigate} />
