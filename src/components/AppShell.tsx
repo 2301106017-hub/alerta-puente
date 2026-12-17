@@ -106,8 +106,9 @@ export const AppShell: React.FC<AppShellProps> = ({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-1 flex items-center justify-center sm:justify-between gap-4 text-[11px] sm:text-xs font-mono tabular-nums">
             <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center sm:text-left sm:flex-nowrap sm:whitespace-nowrap">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#E8C87A] shadow-[0_0_8px_rgba(232,200,122,0.9)]" />
-              Mecanismo de articulación transfronteriza <span aria-hidden="true">·</span> 2026–2028{' '}
-              <span aria-hidden="true">·</span> $7,277,400 MXN confirmado
+              <span className="whitespace-nowrap">Mecanismo de articulación transfronteriza</span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
+              <span className="whitespace-nowrap">2026–2028 · $7,277,400 MXN confirmado</span>
             </span>
             <span className="hidden md:inline text-teal-50/85 whitespace-nowrap">
               México · Guatemala · Honduras · El Salvador · Panamá
