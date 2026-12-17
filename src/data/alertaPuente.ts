@@ -123,7 +123,7 @@ export const PROJECT_META = {
   name: 'ALERTA PUENTE',
   reportTitle: 'Del problema a la solución',
   reportSubtitle:
-    'Árbol de problemas y soluciones, planeación estratégica, planeación operativa anual y gobernanza',
+    'Árbol de soluciones, planeación estratégica, planeación operativa anual y gobernanza',
   tagline:
     'Mecanismo de articulación transfronteriza para la búsqueda, identificación y acompañamiento de familias de personas migrantes desaparecidas.',
   preliminaryVerdict:
@@ -210,7 +210,7 @@ export const SECONDARY_COVER_FACTS: CoverMetric[] = [
     label: 'Partes del informe',
     value: '4 módulos',
     numericValue: 4,
-    note: 'Árbol de problemas y soluciones, Planeación estratégica, POA y Gobernanza.',
+    note: 'Árbol de soluciones, Planeación estratégica, POA y Gobernanza.',
     status: 'Base documental',
     sources: [1],
   },

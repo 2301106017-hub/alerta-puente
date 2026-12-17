@@ -125,6 +125,35 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
 
       </section>
 
+      {/* Qué es y lo principal */}
+      <section aria-label="Qué es ALERTA PUENTE y lo principal" className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-sm shadow-slate-900/5">
+        <div className="max-w-3xl">
+          <h2 className="font-display text-lg font-bold text-[#0F172A]">Qué es ALERTA PUENTE</h2>
+          <p className="mt-2 text-sm sm:text-base text-slate-700 leading-relaxed">
+            Un <strong>mecanismo de articulación transfronteriza</strong>: la capa de coordinación entre las familias de personas migrantes desaparecidas y las instituciones que ya existen. Recibe a la familia, deriva su caso con consentimiento informado al actor que corresponda y le da seguimiento continuo, para que la familia deje de ser la única que coordina su caso entre países e instituciones.
+            <SourceSuperscript sources={[1, 2]} onNavigate={onNavigate} />
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#0D2B4E] bg-gradient-to-b from-[#EEF4FA] to-white p-4 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#0D2B4E]">Para quién</h3>
+            <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">Familias de personas migrantes desaparecidas, sobre todo sin recursos, contactos ni posibilidad de viajar.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#006B6B] bg-gradient-to-b from-[#E6F4F1] to-white p-4 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#006B6B]">Dónde</h3>
+            <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">El corredor México, Guatemala, Honduras, El Salvador, Panamá/Darién, Costa Rica, Belice y Estados Unidos.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#D99B26] bg-gradient-to-b from-[#FDF6E4] to-white p-4 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#8A5A00]">Cómo trabaja</h3>
+            <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">Recepción, verificación, derivación con consentimiento y seguimiento con comunicación continua a la familia.</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#B8332A] bg-gradient-to-b from-[#FCECEB] to-white p-4 shadow-sm">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#94231B]">Qué no es</h3>
+            <p className="mt-1.5 text-sm text-slate-700 leading-relaxed">No investiga delitos, no hace identificación forense ni sustituye a la OIM, el CICR, las comisiones de búsqueda ni las autoridades.</p>
+          </div>
+        </div>
+      </section>
+
       <section aria-label="Confirmado frente a recibido" className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-sm shadow-slate-900/5">
         <div className="space-y-3">
           <h2 className="font-display text-base font-bold text-[#0F172A]">Confirmado vs. Recibido</h2>
