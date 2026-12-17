@@ -41,7 +41,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col text-[#0F172A]">
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-slate-900/5">
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm shadow-slate-900/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4 lg:gap-8">
           {/* Zone 1: Wordmark */}
           <a
@@ -103,8 +103,8 @@ export const AppShell: React.FC<AppShellProps> = ({
 
         {/* Permanent unboxed indicator strip */}
         <div className="bg-gradient-to-r from-[#081F3A] via-[#0D2B4E] to-[#006B6B] text-slate-100 border-t border-[#0A3558]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1 flex items-center justify-between gap-4 text-[11px] sm:text-xs font-mono tabular-nums overflow-x-auto">
-            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 sm:py-1 flex items-center justify-center sm:justify-between gap-4 text-[11px] sm:text-xs font-mono tabular-nums">
+            <span className="inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-center sm:text-left sm:flex-nowrap sm:whitespace-nowrap">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#E8C87A] shadow-[0_0_8px_rgba(232,200,122,0.9)]" />
               Mecanismo de articulación transfronteriza <span aria-hidden="true">·</span> 2026–2028{' '}
               <span aria-hidden="true">·</span> $7,277,400 MXN confirmado

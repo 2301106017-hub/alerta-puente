@@ -45,7 +45,7 @@ const MODULE_SHORTCUTS: {
   {
     route: '/arbol',
     kicker: 'Parte 1',
-    title: 'Árbol de problemas y soluciones',
+    title: 'Árbol de soluciones',
     metric: '4 prioridades · 5 criterios',
     status: 'Base documental',
     summary: 'Condiciones externas, medios, objetivo central, fines y límites del mecanismo.',
@@ -103,7 +103,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
   return (
     <div className="space-y-8">
       {/* Encabezado editorial estilo informe Heritage / ODS 2025 */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081F3A] via-[#0D2B4E] to-[#006B6B] text-white p-6 sm:p-8 border border-[#0A3558] shadow-xl shadow-[#0D2B4E]/20">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#081F3A] via-[#0D2B4E] to-[#006B6B] text-white p-5 sm:p-8 border border-[#0A3558] shadow-xl shadow-[#0D2B4E]/20">
         <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-[#D99B26]/20 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-32 right-40 h-64 w-64 rounded-full bg-[#2DD4BF]/15 blur-3xl" />
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#D99B26] via-[#E8C87A] to-[#2DD4BF]" />
@@ -128,9 +128,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate }) => {
       <section aria-label="Confirmado frente a recibido" className="rounded-2xl bg-white/95 border border-slate-200/90 p-5 sm:p-6 space-y-5 shadow-sm shadow-slate-900/5">
         <div className="space-y-3">
           <h2 className="font-display text-base font-bold text-[#0F172A]">Confirmado vs. Recibido</h2>
-          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">Confirmado</span><span className="font-bold text-[#0D2B4E]">$7,277,400 MXN</span></div><div className="mt-1 h-5 rounded-full bg-slate-100 overflow-hidden"><div className="h-5 rounded-full bg-gradient-to-r from-[#0D2B4E] via-[#0F4C75] to-[#006B6B]" style={{ width: '100%' }} /></div></div>
+          <div><div className="flex justify-between gap-3 text-sm"><span className="font-semibold text-slate-700">Confirmado</span><span className="font-bold text-[#0D2B4E] whitespace-nowrap">$7,277,400 MXN</span></div><div className="mt-1 h-5 rounded-full bg-slate-100 overflow-hidden"><div className="h-5 rounded-full bg-gradient-to-r from-[#0D2B4E] via-[#0F4C75] to-[#006B6B]" style={{ width: '100%' }} /></div></div>
           <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">Recibido</span><span className="font-bold text-red-600">$0 MXN</span></div><div className="mt-1 h-5 rounded-full bg-slate-50 border border-dashed border-slate-300" /></div>
-          <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">2028: confirmado + por conseguir</span><span className="font-bold text-[#0D2B4E]">$2,394,000 + $473,400</span></div><div className="mt-1 h-5 rounded-full bg-slate-100 flex overflow-hidden"><div className="h-5 bg-gradient-to-r from-[#0D2B4E] to-[#006B6B]" style={{ width: '83.5%' }} /><div className="h-5 bg-gradient-to-r from-[#D99B26] to-[#E8C87A]" style={{ width: '16.5%' }} /></div><p className="text-xs text-slate-500 mt-1">El segmento ámbar son los $473,400 MXN por conseguir para llegar a $2,867,400 MXN en 2028.</p></div>
+          <div><div className="flex justify-between gap-3 text-sm"><span className="font-semibold text-slate-700">2028: confirmado + por conseguir</span><span className="font-bold text-[#0D2B4E] whitespace-nowrap">$2,394,000 + $473,400</span></div><div className="mt-1 h-5 rounded-full bg-slate-100 flex overflow-hidden"><div className="h-5 bg-gradient-to-r from-[#0D2B4E] to-[#006B6B]" style={{ width: '83.5%' }} /><div className="h-5 bg-gradient-to-r from-[#D99B26] to-[#E8C87A]" style={{ width: '16.5%' }} /></div><p className="text-xs text-slate-500 mt-1">El segmento ámbar son los $473,400 MXN por conseguir para llegar a $2,867,400 MXN en 2028.</p></div>
         </div>
         <div className="grid sm:grid-cols-3 gap-3 text-center">
           <div className="rounded-xl border border-slate-200 border-t-4 border-t-[#0D2B4E] bg-gradient-to-b from-[#EEF4FA] to-white p-3 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-md"><p className="text-xs font-bold text-slate-500">2026</p><p className="font-bold text-[#0D2B4E]">FAU-AL</p></div>
